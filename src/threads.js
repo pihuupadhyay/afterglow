@@ -11,6 +11,17 @@ const StillroomThreads = (() => {
     if (tags.length > 8 || tags.some(tag => tag.length > 25)) throw new Error('Use up to eight tags, each 25 characters or shorter.');
     return tags;
   }
+  function readPeople(text) {
+    const names = new Map();
+    for (const raw of text.split(',')) {
+      const name = raw.trim().replace(/\s+/g, ' ');
+      if (!name) continue;
+      if (name.length > 45 || !/\p{L}/u.test(name)) throw new Error('Use names up to 45 characters long.');
+      names.set(fold(name), name);
+    }
+    if (names.size > 12) throw new Error('Use up to 12 people per entry.');
+    return [...names.values()];
+  }
 
   function validateEntry(data) {
     if (!data || typeof data.id !== 'string' || !/^[a-z0-9-]{1,60}$/i.test(data.id)) throw new Error('Invalid entry ID.');
@@ -21,7 +32,12 @@ const StillroomThreads = (() => {
     if (typeof data.body !== 'string' || !data.body.trim() || data.body.length > 12000) throw new Error('Write between 1 and 12,000 characters.');
     if (!moods.has(data.mood)) throw new Error('Choose a listed mood.');
     if (!Array.isArray(data.tags) || data.tags.some(tag => typeof tag !== 'string' || tag.includes(','))) throw new Error('Invalid tags.');
-    return { id: data.id, date, title: data.title.trim(), body: data.body.trim(), mood: data.mood, tags: readTags(data.tags.join(',')) };
+    if (data.people !== undefined && (!Array.isArray(data.people) || data.people.some(name => typeof name !== 'string' || name.includes(',')))) {
+      throw new Error('Invalid list of people.');
+    }
+    const people = readPeople(data.people?.join(',') ?? '');
+    return { id: data.id, date, title: data.title.trim(), body: data.body.trim(), mood: data.mood, tags: readTags(data.tags.join(',')),
+      ...(people.length ? { people } : {}) };
   }
 
   function validateEntries(data) {
@@ -34,7 +50,7 @@ const StillroomThreads = (() => {
   function browse(entries, query = '') {
     const words = fold(query.trim()).split(/\s+/).filter(Boolean);
     return entries.filter(entry => {
-      const haystack = fold([entry.title, entry.body, ...entry.tags].join('\n'));
+      const haystack = fold([entry.title, entry.body, ...entry.tags, ...(entry.people ?? [])].join('\n'));
       return words.every(word => haystack.includes(word));
     }).sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
   }
@@ -81,7 +97,7 @@ const StillroomThreads = (() => {
       .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
     return { related, topics };
   }
-  return { tokens, readTags, validateEntry, validateEntries, browse, build };
+  return { tokens, readTags, readPeople, validateEntry, validateEntries, browse, build };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomThreads;

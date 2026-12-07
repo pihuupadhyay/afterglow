@@ -4,7 +4,7 @@ A local journal for the things you want to remember. [Open the live demo](https:
 
 ![Stillroom’s timeline and writing page](docs/journal.png)
 
-[Night sign-in](docs/sign-in.png) · [Day theme](docs/day.png) · [Calendar](docs/calendar.png) · [Mobile journal](docs/phone.png) · [Threads](docs/threads.png)
+[Today](docs/today.png) · [Insights](docs/insights.png) · [Settings](docs/settings.png) · [Day theme](docs/day.png) · [Mobile journal](docs/phone.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook with a username and passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -15,11 +15,15 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 ## What it does
 
 - Write, edit, search, and delete entries on a date-based timeline. Add your own mood and tags.
+- Start on **Today** for a quick memory, recent entries, a seven-day calendar strip, and a writing prompt.
+- Review streaks, word counts, and self-rated moods under **Insights**; find suggested or manually tagged names under **People**.
+- Use **Search** for exact words, or **Journal chat** to retrieve linked passages by name, topic, or date. Both stay on your device.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.
 - The editor keeps date, mood, and tags under **Entry details**. Collapse **Browse entries** to give the writing surface the whole workspace; reopen it using the notebook icon.
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in locally with your username and passcode. Turn on a recovery key under **Vault settings** so you can reset that passcode later, and back up the encrypted journal independently.
+- **Settings** includes a local display name, System/Day/Night appearance, vault lock and reset, readable JSON export or clipboard copy, in-app writing reminders, and a consent-gated ambient recorder.
 - Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). Try it in the sample without signing in, using fictional excerpts (700 characters, 20 shared requests per day). Private notebooks have their own limits. The **Cloud AI** switch is off until you opt in.
 - The **Day/Night** switch remembers your theme. The SVG window changes from moon to sun, and a layered starfield drifts behind gentle page entrances. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
@@ -33,11 +37,13 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 [`calendar.js`](src/calendar.js) groups entries by ISO day in one pass and builds a Monday-first month grid. It uses UTC for date arithmetic so navigation does not depend on daylight-saving transitions. **Today** follows the device’s local date.
 
+[`notebook.js`](src/notebook.js) groups moods and people in maps, calculates a date-based writing streak, and ranks local matches against chat questions. [`ambient.js`](src/ambient.js) records in browser memory for at most 60 seconds. English transcription requires the browser’s on-device speech API and may need a language pack. There is no cloud transcription fallback. You can still record, play back or download audio, and type notes. Leaving the recorder stops and clears the unsaved recording. Reminders run only while the notebook is open.
+
 [`assistant.js`](src/assistant.js) uses the [Chrome Prompt API](https://developer.chrome.com/docs/ai/prompt-api) with a fresh session per request. A first request on compatible desktop Chrome may download the model. Chromium test implementations that echo prompts are rejected. Other browsers have human-written prompts and can use the cloud provider if the site operator has configured it. **Generate suggestion** sends only the selected task and the assistant field, and only when the Cloud AI switch is on.
 
 ## Limits
 
-This is a small personal journal, not an audited password manager. There’s one local notebook per browser profile, no sync, and no background microphone access. Recovery requires a key created before losing the passcode, and either the browser’s encrypted vault or a backup made after you enabled that key. Keep the backup and recovery key separately. A weak passcode can be guessed offline. Nothing protects plaintext in an unlocked tab from someone with device access, a malicious extension, or untrusted code running on the same origin. The archive is capped at 500 entries and 2.5 MB before encryption.
+This is a small personal journal, not an audited password manager. There’s one local notebook per browser profile, no sync, and no background microphone access. Recovery requires a key created before losing the passcode, and either the browser’s encrypted vault or a backup made after you enabled that key. A readable JSON export or clipboard copy is not encrypted and cannot restore a vault. A weak passcode can be guessed offline. Nothing protects plaintext in an unlocked tab from someone with device access, a malicious extension, or untrusted code running on the same origin. The archive is capped at 500 entries and 2.5 MB before encryption.
 
 ## Verification
 

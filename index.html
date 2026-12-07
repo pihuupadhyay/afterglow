@@ -7,16 +7,19 @@
   <meta name="theme-color" content="#191620">
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
-  <script src="src/theme.js?v=daylight-1"></script>
-  <link rel="stylesheet" href="style.css?v=daylight-1">
-  <script defer src="src/threads.js"></script>
-  <script defer src="src/vault.js?v=notebook-login-1"></script>
+  <script src="src/theme.js?v=workspace-1"></script>
+  <link rel="stylesheet" href="style.css?v=workspace-1">
+  <script defer src="src/threads.js?v=workspace-1"></script>
+  <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
   <script defer src="src/cloud.js?v=daylight-1"></script>
-  <script defer src="src/app.js?v=daylight-1"></script>
+  <script defer src="src/notebook.js?v=workspace-1"></script>
+  <script defer src="src/ambient.js?v=workspace-1"></script>
+  <script defer src="src/workspace.js?v=workspace-1"></script>
+  <script defer src="src/app.js?v=workspace-1"></script>
 </head>
 <body>
   <div class="starfield" aria-hidden="true">
@@ -36,7 +39,18 @@
   </div>
   <header class="top">
     <a class="brand" href="./index.html"><span class="seal" aria-hidden="true">✦</span> Stillroom</a>
-    <nav id="tabs" aria-label="Journal views" hidden><button type="button" data-view="journal" aria-pressed="true">Journal</button><button type="button" data-view="calendar" aria-pressed="false">Calendar</button><button type="button" data-view="threads" aria-pressed="false">Threads</button></nav>
+    <nav id="tabs" aria-label="Journal views" hidden>
+      <button type="button" data-view="today" aria-pressed="true">Today</button>
+      <button type="button" data-view="journal" aria-pressed="false">Journal</button>
+      <button type="button" data-view="timeline" aria-pressed="false">Timeline</button>
+      <button type="button" data-view="calendar" aria-pressed="false">Calendar</button>
+      <button type="button" data-view="insights" aria-pressed="false">Insights</button>
+      <button type="button" data-view="people" aria-pressed="false">People</button>
+      <button type="button" data-view="threads" aria-pressed="false">Threads</button>
+      <button type="button" data-view="chat" aria-pressed="false">Journal chat</button>
+      <button type="button" data-view="search" aria-pressed="false">Search</button>
+      <button type="button" data-view="settings" aria-pressed="false">Settings</button>
+    </nav>
     <div class="top-actions">
       <button class="quiet theme-toggle" type="button" id="theme-toggle" role="switch" aria-label="Day and Night theme" aria-checked="true">
         <svg viewBox="0 0 22 22" class="theme-icon" fill="none" aria-hidden="true"><path class="theme-moon" d="M13 3a8 8 0 1 0 6 11 7 7 0 0 1-6-11Z"/><circle class="theme-sun" cx="11" cy="11" r="4"/><path class="theme-sun" d="M11 2v2m0 14v2M2 11h2m14 0h2M5 5l1.4 1.4m9.2 9.2L17 17m0-12-1.4 1.4m-9.2 9.2L5 17"/></svg>
@@ -54,6 +68,7 @@
       </button>
     </section>
     <p id="notice" role="status" class="notice"></p>
+    <div class="reminder-banner" id="reminder-banner" role="status" hidden><span>It’s time for a little writing.</span><button type="button" id="dismiss-reminder" class="quiet">Dismiss reminder</button></div>
     <section id="gate" class="gate" aria-labelledby="vault-title">
       <div class="welcome">
         <svg class="night-window" viewBox="0 0 360 286" fill="none" aria-hidden="true">
@@ -112,6 +127,7 @@
       </div>
     </section>
 
+    <section id="workspace" class="workspace" aria-label="Notebook workspace" hidden></section>
     <section class="journal layout" id="journal" aria-label="Journal" hidden>
       <aside class="timeline">
         <details id="entry-index" open>
@@ -146,6 +162,7 @@
                 <div><label for="mood">How it felt</label><select id="mood"><option value="">Not set</option><option value="quiet">Quiet</option><option value="bright">Bright</option><option value="tender">Tender</option><option value="heavy">Heavy</option><option value="restless">Restless</option></select></div>
               </div>
               <label for="tags">Tags <span class="fine">(comma separated)</span></label><input id="tags" maxlength="250" placeholder="e.g. family, kitchen, rain">
+              <label for="people-names">People <span class="fine">(comma separated)</span></label><input id="people-names" maxlength="574" placeholder="e.g. Mom, Nisha" autocomplete="off">
               <button id="delete" type="button" class="quiet text-action">Delete entry</button>
             </details>
             <div class="save-tools"><span class="fine" id="words"></span><button class="primary" type="submit">Save entry</button></div>

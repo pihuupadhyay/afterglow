@@ -52,6 +52,11 @@ const StillroomVault = (() => {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unbase64(value.iv), additionalData: aad(label) }, key, unbase64(value.data));
   }
   const hasAccount = account => /^[a-f0-9]{32}$/.test(account?.id ?? '') && /^[A-Za-z0-9_-]{43}$/.test(account?.secret ?? '');
+  function settings(value = {}) {
+    const name = typeof value?.displayName === 'string' ? value.displayName.trim().slice(0, 60) : '';
+    const reminder = /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value?.reminder ?? '') ? value.reminder : '';
+    return { displayName: name, reminder };
+  }
   function prepareAccount(session) {
     if (!session.account) {
       const key = random(32);
@@ -66,6 +71,7 @@ const StillroomVault = (() => {
     if (Array.isArray(content)) return content;
     if (!Array.isArray(content?.entries) || !hasAccount(content.account)) throw new Error('Invalid vault content.');
     session.account = { ...content.account };
+    session.settings = settings(content.settings);
     return content.entries;
   }
   function username(value) {
@@ -83,7 +89,7 @@ const StillroomVault = (() => {
   }
 
   async function seal(session, entries) {
-    const plaintext = encode.encode(JSON.stringify(session.account ? { entries, account: session.account } : entries));
+    const plaintext = encode.encode(JSON.stringify(session.account ? { entries, account: session.account, settings: settings(session.settings) } : entries));
     if (plaintext.length > 2500000) throw new Error('This vault is full. Keep an encrypted backup before removing entries.');
     const hasRecovery = Boolean(session.recovery);
     const ciphertext = await encrypt(session.key, plaintext, hasRecovery ? '2:entries' : '1');
@@ -133,6 +139,7 @@ const StillroomVault = (() => {
         password: await encrypt(passwordKey, vaultBytes, '2:password'),
         recovery: await encrypt(recoveryKey, vaultBytes, '2:recovery') };
       if (prior.account) session.account = prior.account;
+      if (prior.settings) session.settings = prior.settings;
       return { code: toURL(recoveryBytes), session, raw: await seal(session, data) };
     } finally {
       vaultBytes.fill(0);
@@ -168,7 +175,7 @@ const StillroomVault = (() => {
     try { return parse(raw).version === 2; } catch { return false; }
   }
 
-  return { create, open, seal, enableRecovery, recover, hasRecovery, prepareAccount, username, profile, withProfile, maxEnvelope };
+  return { create, open, seal, enableRecovery, recover, hasRecovery, prepareAccount, username, profile, withProfile, settings, maxEnvelope };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomVault;

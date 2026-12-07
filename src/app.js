@@ -4,12 +4,13 @@
   const $ = id => document.getElementById(id);
   const storeKey = 'stillroom.encrypted-vault.v1';
   const notice = $('notice'), dialog = $('confirm');
-  const fields = ['date', 'mood', 'title', 'body', 'tags'];
+  const fields = ['date', 'mood', 'title', 'body', 'tags', 'people-names'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
   let profileName = '', gateChoice = 'signup';
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
   let confirmation;
+  let workspace, preferences = StillroomVault.settings(), reminderDay = '';
   let entryListPreference;
   try { entryListPreference = sessionStorage.getItem('stillroom.entries-view'); } catch { /* Use the screen-size default. */ }
   const narrow = matchMedia('(max-width: 700px)');
@@ -92,7 +93,8 @@
     const active = mode === 'sample' || mode === 'unlocked';
     $('tabs').hidden = !active;
     $('gate').hidden = active;
-    $('desk-hero').hidden = !active;
+    $('workspace').hidden = !active || !StillroomWorkspace.owned.has(view);
+    $('desk-hero').hidden = !active || StillroomWorkspace.owned.has(view);
     $('journal').hidden = !active || view !== 'journal';
     $('threads').hidden = !active || view !== 'threads';
     $('calendar').hidden = !active || view !== 'calendar';
@@ -101,8 +103,9 @@
     $('vault-control').hidden = !active;
     $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
-    $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? `${profileName} · Private notebook` : '';
-    for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+    $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? `${preferences.displayName || profileName} · Private notebook` : '';
+    const navView = ['ambient', 'reminders'].includes(view) ? 'settings' : view;
+    for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === navView));
   }
 
   function renderGate() {
@@ -143,6 +146,10 @@
     gateChoice = stored === null ? 'signup' : 'signin';
     session = null;
     StillroomCloud.attach(null);
+    workspace?.reset();
+    preferences = StillroomVault.settings();
+    reminderDay = '';
+    $('reminder-banner').hidden = true;
     entries = [];
     $('filter').value = '';
     $('vault-form').reset();
@@ -174,7 +181,9 @@
   function showJournal(nextMode) {
     mode = nextMode;
     StillroomCloud.attach(mode === 'unlocked' ? session?.account : null, mode === 'sample');
-    view = 'journal';
+    preferences = StillroomVault.settings(mode === 'unlocked' ? session.settings : undefined);
+    view = 'today';
+    workspace.reset();
     $('vault-form').reset();
     $('recover-form').reset();
     $('forgot').open = false;
@@ -184,12 +193,15 @@
     tell();
     fill(StillroomThreads.browse(entries)[0] ?? null);
     refreshContext();
+    workspace.show(view);
+    checkReminder();
   }
 
   function fill(entry, date = today()) {
     selected = entry?.id ?? null;
     const values = { date: entry?.date ?? date, title: entry?.title ?? '',
-      body: entry?.body ?? '', mood: entry?.mood ?? '', tags: entry?.tags.join(', ') ?? '' };
+      body: entry?.body ?? '', mood: entry?.mood ?? '', tags: entry?.tags.join(', ') ?? '',
+      'people-names': entry?.people?.join(', ') ?? '' };
     for (const name of fields) $(name).value = values[name];
     const editor = $('entry-form');
     editor.dataset.pageTurn = editor.dataset.pageTurn === 'one' ? 'two' : 'one';
@@ -250,11 +262,12 @@
     if (focusDay) $('calendar-days').querySelector('[aria-pressed="true"]')?.focus();
   }
 
-  function openPage(entry, date) {
+  function openPage(entry, date = today(), text = '') {
     calendarDate = entry?.date ?? date;
     setView('journal');
     fill(entry, date);
-    $(entry ? 'body' : 'title').focus();
+    if (!entry && text) { $('body').value = text; wordCount(); }
+    $(entry || text ? 'body' : 'title').focus();
   }
 
   function moveCalendar(date, focusDay = false) {
@@ -315,6 +328,7 @@
           : deviceState === 'unavailable' ? 'On-device AI isn’t available here. The writing prompts still work.'
             : deviceState === 'available' ? 'Edits run on this device. Only the text below is used.'
               : 'Your browser may download a model when you first generate. Your notes stay on this device.';
+    workspace?.syncCloud();
   }
 
   function updateEntryIndex() {
@@ -406,22 +420,29 @@
 
   function setView(next) {
     if (next !== 'journal') resetAssistant();
+    if (!StillroomWorkspace.owned.has(next)) workspace?.close();
     view = next;
     refreshContext();
     tell();
     if (next === 'threads') renderThreads();
     if (next === 'calendar') renderCalendar();
+    if (StillroomWorkspace.owned.has(next)) workspace.show(next);
   }
 
-  $('tabs').addEventListener('click', async event => {
-    const next = event.target.closest('button')?.dataset.view;
+  async function navigateView(next) {
     if (!next || next === view || busy || !(await leave()) || busy) return;
     if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null, JSON.parse(basis).date);
     if (next === 'calendar' && $('date').value) calendarDate = $('date').value;
     setView(next);
-  });
+  }
+  $('tabs').addEventListener('click', event => { void navigateView(event.target.closest('button')?.dataset.view); });
   $('reveal').addEventListener('click', () => revealPassword($('password').type === 'password'));
-  $('vault-control').addEventListener('click', async () => { if (!busy && await leave() && !busy) goToVault(); });
+  async function lockNotebook() {
+    if (busy || !(await leave()) || busy) return;
+    if (workspace.hasDraft() && !(await approve('Discard the quick entry?', 'The unsaved quick entry will be cleared when you lock the notebook.'))) return;
+    if (!busy) goToVault();
+  }
+  $('vault-control').addEventListener('click', lockNotebook);
   $('return').addEventListener('click', () => {
     if (busy) return;
     entries = StillroomThreads.validateEntries(StillroomSample);
@@ -449,7 +470,7 @@
     entries = next;
     session = opened.session;
     showJournal('unlocked');
-    $('title').focus();
+    $('quick-memory').focus();
   }
   $('vault-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -631,7 +652,7 @@
     assistantStatus('');
     refreshProvider();
   });
-  $('cloud-toggle').addEventListener('click', async () => {
+  async function toggleCloud(openAssistant = true) {
     if (busy || !StillroomCloud.enabled) return;
     if (StillroomCloud.cloudAllowed()) {
       StillroomCloud.setAllowed(false);
@@ -645,9 +666,9 @@
     }
     if (!StillroomCloud.available()) {
       $('ai-provider').value = 'cloud';
-      $('assistant-panel').open = true;
+      if (openAssistant) $('assistant-panel').open = true;
       refreshProvider();
-      $('ai-cloud-action').focus();
+      if (openAssistant) $('ai-cloud-action').focus();
       return;
     }
     if (!StillroomCloud.hasConsent() && !(await approve('Turn on Cloud AI?',
@@ -664,10 +685,11 @@
       clearSuggestion();
     }
     $('ai-provider').value = 'cloud';
-    $('assistant-panel').open = true;
+    if (openAssistant) $('assistant-panel').open = true;
     refreshProvider();
     assistantStatus('Cloud AI is on. Only Generate sends an excerpt.');
-  });
+  }
+  $('cloud-toggle').addEventListener('click', () => toggleCloud());
   $('ai-cloud-action').addEventListener('click', () => {
     if (busy || !StillroomCloud.enabled) return;
     $('cloud-toggle').click();
@@ -770,16 +792,38 @@
     if ($('body').value && !(await approve('Replace the entry text?', 'This replaces the text in the editor, not the saved entry. You can still leave without saving.'))) return;
     if (!busy && replacement === suggestion) insertSuggestion(replacement);
   });
+  function entryId() {
+    return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  async function replaceEntries(next) {
+    const validated = StillroomThreads.validateEntries(next);
+    if (mode === 'unlocked') persist(await StillroomVault.seal(session, validated));
+    entries = validated;
+  }
+  async function saveQuick(text) {
+    if (!['unlocked', 'sample'].includes(mode) || !text.trim() || busy) return false;
+    let saved = false;
+    await run(async () => {
+      const item = StillroomThreads.validateEntry({
+        id: entryId(), date: today(), title: StillroomNotebook.quickTitle(text), body: text,
+        tags: [], mood: ''
+      });
+      await replaceEntries([...entries, item]);
+      calendarDate = item.date;
+      fill(item);
+      saved = true;
+    });
+    return saved;
+  }
   $('entry-form').addEventListener('submit', event => {
     event.preventDefault();
     run(async () => {
       const values = line();
-      const id = selected ?? (crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
-        byte => byte.toString(16).padStart(2, '0')).join(''));
-      const item = StillroomThreads.validateEntry({ ...values, id, tags: StillroomThreads.readTags(values.tags) });
-      const next = StillroomThreads.validateEntries([...entries.filter(entry => entry.id !== id), item]);
-      if (mode === 'unlocked') persist(await StillroomVault.seal(session, next));
-      entries = next;
+      const id = selected ?? entryId();
+      const item = StillroomThreads.validateEntry({ ...values, id, tags: StillroomThreads.readTags(values.tags),
+        people: StillroomThreads.readPeople(values['people-names']) });
+      await replaceEntries([...entries.filter(entry => entry.id !== id), item]);
       calendarDate = item.date;
       fill(item);
       tell(mode === 'sample' ? 'Saved in this sample session only.' : 'Saved in the encrypted vault.');
@@ -788,9 +832,7 @@
   $('delete').addEventListener('click', async () => {
     if (!selected || busy || !(await approve('Delete this entry?', 'The entry and any unsaved changes will be removed from this journal.')) || busy) return;
     run(async () => {
-      const next = entries.filter(entry => entry.id !== selected);
-      if (mode === 'unlocked') persist(await StillroomVault.seal(session, next));
-      entries = next;
+      await replaceEntries(entries.filter(entry => entry.id !== selected));
       fill(StillroomThreads.browse(entries)[0] ?? null);
       tell('Entry deleted.');
     });
@@ -800,8 +842,94 @@
     download(`stillroom-${today()}.json`, stored, 'application/json');
     tell(isDirty() ? 'Encrypted backup downloaded. Unsaved edits are not included.' : 'Encrypted backup downloaded.');
   });
+
+  function checkReminder() {
+    if (!['sample', 'unlocked'].includes(mode) || !preferences.reminder || reminderDay === today()) return;
+    const now = new Date();
+    const localTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (localTime < preferences.reminder) return;
+    reminderDay = today();
+    $('reminder-banner').hidden = false;
+    if (mode === 'unlocked' && typeof Notification === 'function' && Notification.permission === 'granted') {
+      try { new Notification('Stillroom', { body: 'It’s time for a little writing.' }); } catch { /* The in-app reminder still appears. */ }
+    }
+  }
+  $('dismiss-reminder').addEventListener('click', () => { $('reminder-banner').hidden = true; });
+
+  async function saveSettings(change) {
+    if (!['sample', 'unlocked'].includes(mode) || busy) return false;
+    const next = StillroomVault.settings({ ...preferences, ...change });
+    let saved = false;
+    await run(async () => {
+      if (mode === 'unlocked') {
+        persist(await StillroomVault.seal({ ...session, settings: next }, entries));
+        session.settings = next;
+      }
+      if (next.reminder !== preferences.reminder) {
+        reminderDay = '';
+        $('reminder-banner').hidden = true;
+      }
+      preferences = next;
+      refreshContext();
+      tell(Object.hasOwn(change, 'reminder') ? (next.reminder ? `Reminder saved for ${next.reminder}.` : 'Reminder turned off.') : 'Profile saved.');
+      checkReminder();
+      saved = true;
+    });
+    return saved;
+  }
+
+  async function enableNotifications() {
+    if (typeof Notification !== 'function') { tell('This browser does not support notifications. In-app reminders still work.'); return; }
+    const access = await Notification.requestPermission();
+    tell(access === 'granted' ? 'Browser notifications are allowed while this notebook is open.'
+      : 'Browser notifications are off. In-app reminders still work.');
+  }
+  async function exportText(copy = false) {
+    if (busy || !(await approve('Export readable text?', 'This export is not encrypted. It contains saved text, dates, tags, people, and moods.', copy ? 'Copy JSON' : 'Download JSON'))) return;
+    const text = JSON.stringify({ format: 'stillroom-text', version: 1, entries }, null, 2);
+    if (copy) {
+      try { await navigator.clipboard.writeText(text); tell('Readable JSON copied. Your clipboard manager may keep a copy.'); }
+      catch { tell('Could not copy to the clipboard. Use Export text & metadata to download it instead.', true); }
+      return;
+    }
+    download(`stillroom-text-${today()}.json`, text, 'application/json');
+    tell('Readable export downloaded. Unsaved drafts are not included.');
+  }
+  async function resetVault(input) {
+    if (mode !== 'unlocked' || input.trim().toLowerCase() !== profileName || busy ||
+        !(await approve('Reset this vault?', 'This permanently removes the encrypted notebook from this browser. Verify your backup first.', 'Reset vault'))) return;
+    run(async () => {
+      if (localStorage.getItem(storeKey) !== stored) throw new Error('The vault changed in another tab. Reload before resetting it.');
+      localStorage.removeItem(storeKey);
+      stored = null;
+      profileName = '';
+      goToVault(false);
+      tell('The vault was removed from this browser.');
+    });
+  }
+  workspace = StillroomWorkspace.create($('workspace'), {
+    state: () => ({ entries, today: today(), name: preferences.displayName || (mode === 'unlocked' ? profileName : ''),
+      preferences, username: profileName, private: mode === 'unlocked',
+      cloudAllowed: StillroomCloud.cloudAllowed(), cloudAvailable: StillroomCloud.available() }),
+    say: message => tell(message),
+    fail: message => tell(message, true),
+    go: navigateView,
+    open: async (entry, date, text) => {
+      if (!busy && await leave() && !busy) openPage(entry, date, text);
+    },
+    calendar: key => { if (!busy) { calendarDate = key; setView('calendar'); } },
+    quick: saveQuick, saveSettings, notifications: enableNotifications,
+    lock: lockNotebook, backup: () => $('export').click(), recovery: () => $('setup-recovery').click(),
+    cloud: () => toggleCloud(false), exportText, resetVault
+  });
+  setInterval(checkReminder, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) workspace.stopRecording();
+    else checkReminder();
+  });
+  window.addEventListener('pagehide', () => workspace.stopRecording());
   window.addEventListener('beforeunload', event => {
-    if (!isDirty()) return;
+    if (!isDirty() && !workspace.hasDraft()) return;
     event.preventDefault();
     event.returnValue = true;
   });

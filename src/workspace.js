@@ -1,0 +1,412 @@
+'use strict';
+
+const StillroomWorkspace = (() => {
+  const owned = new Set(['today', 'timeline', 'insights', 'people', 'chat', 'search', 'settings', 'ambient', 'reminders']);
+  const make = (tag, text = '', cls = '') => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  };
+  const dateFull = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const short = new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' });
+  const date = key => new Date(`${key}T00:00:00Z`);
+  const dateLabel = key => dateFull.format(date(key));
+  const excerpt = (text, limit = 165) => {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    return clean.length > limit ? `${clean.slice(0, limit).trim()}…` : clean;
+  };
+  const number = new Intl.NumberFormat();
+  const count = (n, word) => `${number.format(n)} ${word}${n === 1 ? '' : 's'}`;
+
+  function create(root, api) {
+    let quickDraft = '', messages = [], days = 7, promptIndex = 0, ambient, cloudSync;
+    const button = (text, run, cls = 'quiet') => {
+      const b = make('button', text, cls);
+      b.type = 'button';
+      b.addEventListener('click', () => Promise.resolve().then(run).catch(e => api.fail(e.message)));
+      return b;
+    };
+    const card = (title, cls = '') => {
+      const c = make('section', '', `card work-card ${cls}`);
+      if (title) c.append(make('h2', title));
+      return c;
+    };
+    const row = (...children) => {
+      const node = make('div', '', 'actions work-actions');
+      node.append(...children);
+      return node;
+    };
+    function heading(title, description) {
+      const head = make('header', '', 'work-heading');
+      head.append(make('h1', title), make('p', description, 'muted'));
+      root.append(head);
+    }
+    function inputWithLabel(parent, id, title, tag = 'input') {
+      const label = make('label', title);
+      label.htmlFor = id;
+      const field = make(tag);
+      field.id = id;
+      parent.append(label, field);
+      return field;
+    }
+    function openEntry(entry) {
+      return button(entry.title, () => api.open(entry), 'thread-link work-link');
+    }
+    function listEntries(container, entries, empty = 'No entries yet.', grouped = false) {
+      if (!entries.length) { container.append(make('p', empty, 'muted')); return; }
+      let currentMonth;
+      for (const entry of entries) {
+        if (grouped && entry.date.slice(0, 7) !== currentMonth) {
+          currentMonth = entry.date.slice(0, 7);
+          container.append(make('h3', new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date(entry.date)), 'work-month'));
+        }
+        const item = make('div', '', 'work-entry');
+        const when = make('time', dateLabel(entry.date));
+        when.dateTime = entry.date;
+        item.append(when, openEntry(entry), make('p', excerpt(entry.body), 'muted'));
+        if (entry.mood || entry.tags.length) item.append(make('p', [entry.mood, ...entry.tags.map(tag => `#${tag}`)].filter(Boolean).join(' · '), 'fine'));
+        container.append(item);
+      }
+    }
+
+    function today() {
+      const config = api.state();
+      heading(config.name ? `Today, ${config.name}` : 'Today', dateLabel(config.today));
+      const quick = card('Quick entry', 'quick-card');
+      const field = inputWithLabel(quick, 'quick-memory', 'What happened today?', 'textarea');
+      field.maxLength = 12000; field.rows = 3; field.value = quickDraft;
+      const save = button('Save memory', async () => {
+        if (await api.quick(field.value)) { quickDraft = ''; show('today'); api.say('Memory saved.'); }
+      }, 'primary');
+      const update = () => { quickDraft = field.value; save.disabled = !quickDraft.trim(); };
+      field.addEventListener('input', update);
+      update();
+      quick.append(row(save, button('Write an entry', () => { const text = quickDraft; quickDraft = ''; api.open(null, config.today, text); })));
+      root.append(quick);
+      const chat = button('Ask about your memories →', () => api.go('chat'), 'quiet recall-action');
+      root.append(chat);
+
+      const grid = make('div', '', 'work-grid');
+      const recent = card('Recent memories');
+      listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
+      recent.append(row(button('Full timeline', () => api.go('timeline'))));
+      const side = make('div', '', 'work-stack');
+      const week = card('Past seven days');
+      const dayStrip = make('div', '', 'week-strip');
+      const marks = StillroomCalendar.indexDays(config.entries);
+      for (let i = -6; i <= 0; i++) {
+        const key = StillroomCalendar.shiftDay(config.today, i);
+        const day = button('', () => api.calendar(key), 'quiet week-day');
+        day.append(make('span', short.format(date(key)), 'fine'), make('strong', String(Number(key.slice(-2)))));
+        const total = marks.get(key)?.length ?? 0;
+        day.setAttribute('aria-label', `${dateLabel(key)}, ${total} ${total === 1 ? 'entry' : 'entries'}`);
+        if (marks.has(key)) day.dataset.marked = 'yes';
+        if (!i) day.setAttribute('aria-current', 'date');
+        dayStrip.append(day);
+      }
+      week.append(dayStrip);
+      const prompt = card('Writing prompt', 'work-prompt');
+      const quote = make('p', StillroomAssistant.frames[promptIndex], 'prompt-quote');
+      prompt.append(quote, row(button('Another prompt', () => {
+        promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
+        quote.textContent = StillroomAssistant.frames[promptIndex];
+      })));
+      side.append(week, prompt);
+      grid.append(recent, side);
+      root.append(grid);
+    }
+
+    function timeline() {
+      const { entries } = api.state();
+      heading('Timeline', `${number.format(entries.length)} saved ${entries.length === 1 ? 'entry' : 'entries'}, newest first.`);
+      const memories = card('');
+      listEntries(memories, StillroomThreads.browse(entries), 'Your timeline is waiting. Start with one small moment.', true);
+      if (!entries.length) memories.append(row(button('Write an entry', () => api.open(null), 'primary')));
+      root.append(memories);
+    }
+
+    function trendGraph(points) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 440 115');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.classList.add('mood-graph');
+      const coords = points.map((point, index) => [20 + 400 * (points.length <= 1 ? .5 : index / (points.length - 1)), 102 - (point.score - 1) * 22]);
+      const line = document.createElementNS(ns, 'polyline');
+      line.setAttribute('points', coords.map(pair => pair.join(',')).join(' '));
+      svg.append(line);
+      for (const [x, y] of coords) {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', 4);
+        svg.append(dot);
+      }
+      return svg;
+    }
+
+    function insights() {
+      const current = api.state();
+      const a = StillroomNotebook.insights(current.entries, current.today, days);
+      heading('Insights', 'Writing activity and the moods you chose for your entries.');
+      const trend = card('Mood trend');
+      const period = row(...[7, 30, 90].map(n => {
+        const b = button(`${n}d`, () => { days = n; show('insights'); root.querySelector(`[data-period="${n}"]`)?.focus(); });
+        b.dataset.period = String(n);
+        b.setAttribute('aria-pressed', String(n === days));
+        return b;
+      }));
+      period.classList.add('work-segment');
+      trend.append(period);
+      if (!a.trend.length) trend.append(make('p', 'No mood check-ins in this period.', 'muted'));
+      else {
+        trend.append(trendGraph(a.trend));
+        const values = make('ul', '', 'metric-list');
+        for (const point of a.trend) values.append(make('li', `${dateLabel(point.date)} · ${point.score.toFixed(1)} / 5`, 'fine'));
+        trend.append(values);
+      }
+      const totals = make('div', '', 'metric-grid');
+      for (const [label, value] of [['Entries', number.format(a.entries)], ['Day streak', number.format(a.streak)],
+        ['Avg self-rated mood', a.average === null ? '—' : `${a.average.toFixed(1)}/5`], ['Words', number.format(a.words)]]) {
+        const metric = make('div', '', 'card work-metric');
+        metric.append(make('strong', value), make('span', label, 'muted'));
+        totals.append(metric);
+      }
+      const breakdown = make('div', '', 'work-grid thirds');
+      for (const [title, values, empty] of [
+        ['Mood distribution', [...a.moodCounts], 'No moods logged.'],
+        ['Top themes', a.tags.slice(0, 7), 'No tags yet.'],
+        ['People you write about', a.people.slice(0, 7).map(person => [person.name, person.entries.length]), 'No names found.'],
+      ]) {
+        const part = card(title);
+        if (!values.length) part.append(make('p', empty, 'muted'));
+        else {
+          const list = make('ul', '', 'metric-list');
+          values.forEach(([name, amount]) => {
+            const li = make('li');
+            li.append(make('span', name), make('strong', number.format(amount)));
+            list.append(li);
+          });
+          part.append(list);
+        }
+        breakdown.append(part);
+      }
+      root.append(trend, make('h2', 'Lifetime totals', 'work-subheading'), totals, breakdown);
+    }
+
+    function people() {
+      heading('People', 'Names are suggested on this device. Add or correct them under Entry details → People.');
+      const people = StillroomNotebook.people(api.state().entries);
+      if (!people.length) {
+        const empty = card('No people yet');
+        empty.append(make('p', 'Mention someone in an entry, or add their name in Entry details.', 'muted'));
+        root.append(empty);
+        return;
+      }
+      const grid = make('div', '', 'work-grid thirds');
+      for (const person of people) {
+        const c = card(person.name);
+        c.append(make('p', `${person.entries.length} ${person.entries.length === 1 ? 'entry' : 'entries'}`, 'fine'));
+        const listings = make('div', '', 'people-links');
+        person.entries.forEach(entry => listings.append(openEntry(entry)));
+        c.append(listings); grid.append(c);
+      }
+      root.append(grid);
+    }
+
+    function search() {
+      heading('Search', 'Find a word, title, tag, or name in saved entries. Search stays on your device.');
+      const panel = card('');
+      const field = inputWithLabel(panel, 'workspace-search', 'Search your notebook');
+      field.type = 'search'; field.maxLength = 120; field.placeholder = 'e.g. kitchen, rain, Mom';
+      const output = make('div', '', 'search-output');
+      const status = make('p', '', 'fine'); status.setAttribute('role', 'status');
+      panel.append(status, output);
+      function draw() {
+        const query = field.value.trim();
+        const matches = query ? StillroomThreads.browse(api.state().entries, query) : [];
+        output.replaceChildren();
+        status.textContent = query ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : '';
+        listEntries(output, matches, query ? 'Nothing matches. Try fewer words.' : 'Enter a word to start.');
+      }
+      field.addEventListener('input', draw);
+      draw(); root.append(panel);
+    }
+
+    function chat() {
+      heading('Journal chat', 'Ask about a person, a topic, or a date. Stillroom finds matching passages locally and links back to the originals.');
+      const panel = card('');
+      const history = make('div', '', 'chat-history');
+      const status = make('p', '', 'fine'); status.setAttribute('role', 'status');
+      const form = make('form');
+      const ask = inputWithLabel(form, 'chat-question', 'Ask about your memories');
+      ask.placeholder = 'e.g. What did I write about Mom?'; ask.maxLength = 280; ask.required = true; ask.autocomplete = 'off';
+      const send = make('button', 'Ask notebook', 'primary');
+      form.append(row(send));
+      function draw() {
+        history.replaceChildren();
+        if (!messages.length) history.append(make('p', 'Try a name, a tag, “yesterday,” or a date like 2026-11-26.', 'muted'));
+        const byId = new Map(api.state().entries.map(entry => [entry.id, entry]));
+        for (const message of messages) {
+          history.append(make('p', message.question, 'chat-question'));
+          const reply = make('div', '', 'chat-reply');
+          const matches = message.ids.map(id => byId.get(id)).filter(Boolean);
+          reply.append(make('p', matches.length ? `I found ${matches.length} matching ${matches.length === 1 ? 'passage' : 'passages'}:`
+            : 'I didn’t find a match. Try a shorter question, a name, or an exact date.'));
+          if (matches.length) listEntries(reply, matches);
+          history.append(reply);
+        }
+      }
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const question = ask.value.trim();
+        if (!question) return;
+        const config = api.state(), matches = StillroomNotebook.recall(config.entries, question, config.today);
+        messages = [...messages.slice(-5), { question, ids: matches.map(entry => entry.id) }];
+        ask.value = '';
+        draw();
+        status.textContent = matches.length ? 'Matching passages added to the conversation.' : 'No matching passages.';
+        ask.focus();
+      });
+      draw(); panel.append(history, form, status); root.append(panel);
+    }
+
+    function settings() {
+      const config = api.state();
+      heading('Settings', 'Manage your notebook, appearance, and vault.');
+      const grid = make('div', '', 'work-grid halves');
+      const profile = card('Profile');
+      const name = inputWithLabel(profile, 'display-name', 'Display name');
+      name.value = config.preferences.displayName; name.maxLength = 60;
+      profile.append(row(button('Save profile', () => api.saveSettings({ displayName: name.value }), 'primary')));
+      const appearance = card('Appearance');
+      const choices = row();
+      choices.classList.add('work-segment');
+      for (const [value, text] of [['system', 'System'], ['day', 'Day'], ['night', 'Night']]) {
+        const b = button(text, () => {
+          StillroomTheme.set(value);
+          for (const item of choices.children) item.setAttribute('aria-pressed', String(item === b));
+        });
+        b.setAttribute('aria-pressed', String(StillroomTheme.get() === value));
+        choices.append(b);
+      }
+      appearance.append(choices); grid.append(profile, appearance); root.append(grid);
+      const vault = card('Security & privacy');
+      vault.append(make('p', config.private ? 'Vault protection: your journal is encrypted on this device.' : 'This is a sample. Nothing is saved when you leave it.', 'muted'));
+      if (config.private) vault.append(row(button('Lock now', api.lock), button('Back up vault', api.backup), button('Recovery key', api.recovery)));
+      const ai = card('AI assistant');
+      const aiStatus = make('p', '', 'muted');
+      const cloud = button('Cloud AI', () => api.cloud());
+      cloud.setAttribute('role', 'switch');
+      cloudSync = () => {
+        const state = api.state();
+        cloud.setAttribute('aria-checked', String(state.cloudAllowed));
+        cloud.disabled = !state.cloudAvailable;
+        aiStatus.textContent = state.cloudAllowed ? 'On. Only excerpts you submit to the writing assistant are sent.'
+          : state.cloudAvailable ? 'Off. Journal chat and insights stay on this device.' : 'Cloud editing is not configured.';
+      };
+      cloudSync(); ai.append(aiStatus, row(cloud));
+      const writing = card('Journaling');
+      writing.append(row(button('Ambient memory', () => api.go('ambient')), button('Reminders', () => api.go('reminders')),
+        button('Export text & metadata', () => api.exportText()), button('Copy JSON', () => api.exportText(true))));
+      root.append(vault, ai, writing);
+      if (config.private) {
+        const danger = card('Reset vault');
+        const confirm = inputWithLabel(danger, 'reset-name', `Type your username (${config.username}) to enable reset`);
+        confirm.autocomplete = 'off';
+        const reset = button('Reset vault', () => api.resetVault(confirm.value), 'quiet danger');
+        function check() { reset.disabled = confirm.value.trim().toLowerCase() !== config.username; }
+        confirm.addEventListener('input', check);
+        check(); danger.append(make('p', 'This removes the notebook from this browser. It does not delete downloaded backup files.', 'muted'), row(reset));
+        root.append(danger);
+      }
+    }
+
+    function reminders() {
+      heading('Reminders', 'Choose a daily time. Reminders only run while this notebook is open.');
+      const panel = card('Writing time');
+      const time = inputWithLabel(panel, 'reminder-time', 'Local time');
+      time.type = 'time'; time.value = api.state().preferences.reminder;
+      panel.append(row(button('Save reminder', () => api.saveSettings({ reminder: time.value }), 'primary'),
+        button('Turn off', async () => { if (await api.saveSettings({ reminder: '' })) time.value = ''; }),
+        button('Allow browser notifications', api.notifications)));
+      root.append(panel, row(button('Back to Settings', () => api.go('settings'))));
+    }
+
+    function record() {
+      heading('Ambient memory', 'Record up to a minute. Transcription is on-device only when supported. Get permission from anyone you could record.');
+      const panel = card('Recorder');
+      const status = make('p', 'Checking on-device transcription…', 'muted');
+      status.setAttribute('role', 'status');
+      const preview = make('audio');
+      preview.controls = true; preview.hidden = true;
+      const download = make('a', 'Download audio', 'quiet audio-download'); download.hidden = true;
+      const transcript = inputWithLabel(panel, 'audio-transcript', 'Transcript or notes', 'textarea');
+      transcript.rows = 4; transcript.maxLength = 12000;
+      let speechReady = false, recording = false;
+      const consent = make('input');
+      consent.type = 'checkbox';
+      const consentLabel = make('label', '', 'consent-record');
+      consentLabel.append(consent, 'Everyone who might be recorded has agreed.');
+      const start = button('Start recording', () => {
+        if (!consent.checked || recording) return;
+        recording = true;
+        start.disabled = true;
+        stop.disabled = false;
+        preview.hidden = download.hidden = true;
+        preview.removeAttribute('src');
+        void ambient.start(speechReady);
+      }, 'primary');
+      const stop = button('Stop recording', () => ambient?.stop());
+      const draft = button('Use notes in a draft', () => api.open(null, undefined, transcript.value.trim()));
+      const install = button('Download English speech pack', async () => {
+        install.disabled = true;
+        status.textContent = 'Downloading speech pack…';
+        const installed = await StillroomAmbient.installSpeech();
+        speechReady = installed;
+        status.textContent = installed ? 'English on-device transcription is ready.' : 'The speech pack could not be installed. You can still record audio.';
+        install.hidden = installed;
+        install.disabled = false;
+      });
+      install.hidden = true;
+      start.disabled = stop.disabled = draft.disabled = true;
+      transcript.addEventListener('input', () => { draft.disabled = !transcript.value.trim(); });
+      consent.addEventListener('change', () => { start.disabled = !consent.checked || recording; });
+      ambient = StillroomAmbient.create({
+        status: message => { status.textContent = message; },
+        transcript: words => {
+          transcript.value = `${transcript.value} ${words}`.trim().slice(0, 12000);
+          draft.disabled = !transcript.value;
+        },
+        audio: (url, mime) => {
+          preview.src = url; preview.hidden = false;
+          download.href = url;
+          download.download = `stillroom-memory.${mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'}`;
+          download.hidden = false;
+        },
+        stopped: () => { recording = false; stop.disabled = true; start.disabled = !consent.checked; }
+      });
+      StillroomAmbient.speechState().then(state => {
+        if (!panel.isConnected || recording) return;
+        speechReady = state === 'available';
+        install.hidden = state !== 'downloadable';
+        status.textContent = speechReady ? 'English transcription stays on this device.'
+          : state === 'downloadable' ? 'Download the English speech pack for optional local transcription.'
+            : 'Local transcription is unavailable here. You can still record audio and type notes.';
+      });
+      panel.prepend(status, consentLabel, row(start, stop, install), preview, download);
+      panel.append(row(draft));
+      root.append(panel, row(button('Back to Settings', () => api.go('settings'))));
+    }
+
+    const views = { today, timeline, insights, people, search, chat, settings, ambient: record, reminders };
+    function close() { ambient?.close(); ambient = undefined; cloudSync = undefined; root.replaceChildren(); }
+    function show(view) {
+      close();
+      views[view]?.();
+      if (view === 'search') root.querySelector('#workspace-search')?.focus();
+    }
+    function reset() { close(); quickDraft = ''; messages = []; days = 7; promptIndex = 0; }
+    return { show, close, reset, stopRecording: () => ambient?.stop(), hasDraft: () => Boolean(quickDraft.trim()), syncCloud: () => cloudSync?.() };
+  }
+  return { owned, create };
+})();
