@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Privacy — Stillroom</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap policy">
+    <a href="./">← Stillroom</a>
+    <h1>Stillroom privacy</h1>
+    <p>Stillroom is a browser-based journal. The notebook works without a Google account. Google sign-in is only for optional Cloud AI.</p>
+    <h2>Your notebook</h2>
+    <p>Saved entries are encrypted in the browser’s local vault. Your passphrase, recovery key, and complete vault aren’t sent to Stillroom’s servers. Someone with access to an unlocked tab could read what’s on screen. Keep encrypted backups and store your recovery key separately.</p>
+    <h2>Google sign-in</h2>
+    <p>If you connect Google, Supabase Auth processes the account profile Google provides for sign-in, including your account identifier and email address. Stillroom uses the Supabase user ID to enforce daily AI limits. The cloud database stores dates and request counts, not journal entries. Google cannot open or reset your local vault.</p>
+    <h2>Cloud editing</h2>
+    <p>Cloud AI is opt-in per request. If you approve a request, Stillroom sends the selected writing task and only the excerpt in the assistant field to Cloudflare Workers AI. The backend doesn’t log excerpts or use them to train models. See <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">Cloudflare’s Workers AI data usage policy</a> for details about retention, training, and exceptions. On-device editing and the built-in writing prompts don’t send excerpts to Cloudflare.</p>
+    <h2>Control and deletion</h2>
+    <p>Disconnect Google inside Stillroom and revoke the app from your <a href="https://myaccount.google.com/connections">Google account connections</a>. Delete individual entries in Stillroom or clear this site’s browser storage to remove the local vault. Clearing storage does not remove files you downloaded.</p>
+    <p>To request deletion of your cloud account data or ask a privacy question, use the support contact on the Google consent screen. Do not publish excerpts, credentials, or backup files in GitHub issues.</p>
+    <p><a href="./terms.html">Terms of use</a></p>
+  </main>
+</body>
+</html>
