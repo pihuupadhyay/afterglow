@@ -140,6 +140,13 @@ input::placeholder, textarea::placeholder { color: #baadbf; }
 .editor { padding: clamp(15px, 3.8vw, 40px); }
 .page-head { align-items: center; min-height: 24px; margin-bottom: 3px; }
 .page-head .overline { margin: 0; }
+.editor-actions { display: flex; align-items: center; justify-content: end; gap: 7px; flex-wrap: wrap; }
+.quiet.ai-entry { background: #422c52; color: #f4e4ff; border: 1px solid #8e73a0; white-space: nowrap; }
+.ai-entry span { color: var(--peach); }
+#vault-tools { position: relative; z-index: 1; font-size: .78rem; }
+#vault-tools summary { cursor: pointer; color: var(--muted); white-space: nowrap; }
+#vault-tools[open] button { display: block; width: 100%; margin-top: 5px; background: var(--night); border-radius: 5px; }
+#vault-tools[open] { min-width: min(9rem, 100%); }
 .text-action { color: var(--orchid); border-color: transparent; padding: 3px 7px; }
 .text-action:hover:not(:disabled) { color: var(--paper); border-color: var(--rule); }
 .entry-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -212,6 +219,10 @@ textarea {
 #restore { margin-top: 10px; }
 #restore summary { color: var(--orchid); cursor: pointer; font-size: .84rem; }
 #backup { font-size: .79rem; }
+#forgot, .cloud-account { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--rule); }
+#forgot summary { width: fit-content; cursor: pointer; color: var(--orchid); font-size: .84rem; }
+#recover-form .primary { margin-top: 10px; }
+.cloud-account .fine { margin-top: 4px; }
 
 .today-card {
   display: flex;
@@ -229,11 +240,13 @@ textarea {
 .today-card small { color: var(--muted); font-size: .73rem; }
 .today-card svg { width: 24px; height: 24px; flex-shrink: 0; stroke: var(--peach); }
 .today-card svg circle { stroke-opacity: .4; }
-.assistant { margin-top: 10px; padding: 7px 0 0; }
-.assistant[open] { border-top: 1px solid var(--rule); }
-.assistant summary { cursor: pointer; font-size: .84rem; width: fit-content; color: var(--orchid); }
+.assistant { margin-top: 13px; padding: 9px 10px; background: #30233c; border: 1px solid #624c72; border-radius: 6px; }
+.assistant summary { cursor: pointer; font-size: .86rem; color: #f1deff; }
+.assistant summary .fine { margin-left: 5px; font-size: .70rem; }
 .assistant-star { color: var(--peach); margin-right: 3px; }
 .assistant .muted { margin-top: 9px; }
+.ai-provider-row { display: flex; gap: 7px; align-items: end; flex-wrap: wrap; }
+.ai-provider-row > div { flex: 1 1 145px; }
 .prompt-card { margin-top: 9px; padding: 7px 9px; background: #36283f; border-left: 2px solid var(--orchid); }
 .prompt-card p { font: 1.04rem/1.45 var(--serif); }
 .prompt-card button { margin-top: 6px; }
@@ -298,6 +311,8 @@ textarea {
 dialog { max-width: min(430px, calc(100vw - 30px)); padding: 18px; border: 1px solid var(--orchid); background: var(--page); color: var(--paper); border-radius: 8px; }
 dialog::backdrop { background: #110d17b9; }
 dialog p { margin-top: 7px; color: var(--muted); }
+#recovery-dialog label { margin-top: 9px; }
+.recovery-code { background: var(--night); padding: 9px; border: 1px solid var(--rule); font: .87rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
 
 @keyframes arrive {
   from { transform: translateY(6px); }
@@ -354,6 +369,8 @@ html[data-motion="off"] .entry-row:hover, html[data-motion="off"] .primary:activ
   .today-card { gap: 5px; padding: 4px 7px; }
   .today-card svg { width: 17px; height: 17px; }
   .today-card small { font-size: .66rem; }
+  .editor-actions { gap: 5px; }
+  .editor-actions .quiet, #vault-tools { font-size: .72rem; }
   .month-grid { gap: 3px; }
   .day-button { padding: 3px 4px; }
   .day-marks { gap: 2px; }

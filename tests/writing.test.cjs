@@ -35,6 +35,18 @@ test('writing assistant validates input and quotes journal text instead of givin
   assert.throws(() => assistant.prepare('other', ''), /Choose a writing task/);
 });
 
+test('rejects Chromium echo responses, even when availability reports that the model is ready', async () => {
+  const model = {
+    availability: async () => 'available',
+    create: async () => ({
+      prompt: async input => `On-device model is not available in Chromium, this API is just echoing back the input:\n${input}`,
+      destroy() {}
+    })
+  };
+  await assert.rejects(assistant.generate('polish', 'My draft.', { model }), { code: 'MODEL_ECHO' });
+  assert.equal(assistant.checkResult('My draft.', assistant.prepare('polish', 'My draft.')), 'My draft.');
+});
+
 test('writing assistant opens and destroys a model session and handles unavailable and aborted calls', async () => {
   const events = [];
   const model = {

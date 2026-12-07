@@ -13,6 +13,8 @@
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
+  <script defer src="src/cloud-config.js"></script>
+  <script defer src="src/cloud.js"></script>
   <script defer src="src/app.js"></script>
 </head>
 <body>
@@ -64,7 +66,21 @@
           <p id="auth-status" role="status" class="notice"></p>
           <div class="actions"><button id="vault-submit" class="primary">Sign in</button><button id="return" type="button" class="quiet">Explore sample</button></div>
         </form>
-        <p class="fine">This signs you into a vault in this browser, not a cloud account. We can’t recover a forgotten passphrase. Back up the vault before clearing site data.</p>
+        <details id="forgot" hidden>
+          <summary>Forgot your passphrase?</summary>
+          <p id="forgot-note" class="fine"></p>
+          <form id="recover-form" hidden>
+            <label for="recover-code">Recovery key</label><input id="recover-code" type="password" required maxlength="64" autocomplete="off">
+            <label for="recover-pass">New passphrase</label><input id="recover-pass" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
+            <label for="recover-repeat">Confirm new passphrase</label><input id="recover-repeat" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
+            <button class="primary" type="submit">Reset passphrase</button>
+            <p id="recover-status" class="notice" role="status"></p>
+          </form>
+        </details>
+        <div class="cloud-account" aria-label="Optional Google account">
+          <button id="gate-google" type="button" class="quiet">Continue with Google</button><p id="google-note" class="fine"></p>
+        </div>
+        <p class="fine">Your passphrase opens the local vault. Google is optional and never unlocks it. Keep an encrypted backup before clearing site data.</p>
       </div>
     </section>
 
@@ -79,7 +95,13 @@
       </aside>
       <article class="card editor" aria-labelledby="edit-title">
         <form id="entry-form" autocomplete="off">
-          <div class="sectionhead page-head"><p class="overline" id="entry-meta">ON THE PAGE</p><h2 id="edit-title" class="sr-only">A new entry</h2><button class="quiet text-action" id="export" type="button" hidden>Back up vault</button></div>
+          <div class="sectionhead page-head">
+            <p class="overline" id="entry-meta">ON THE PAGE</p><h2 id="edit-title" class="sr-only">A new entry</h2>
+            <div class="editor-actions">
+              <button class="quiet ai-entry" id="ai-open" type="button" aria-controls="assistant-panel"><span aria-hidden="true">✦</span> AI edit</button>
+              <details id="vault-tools" hidden><summary>Vault settings</summary><button class="quiet" id="export" type="button">Back up vault</button><button class="quiet" id="setup-recovery" type="button">Set up recovery key</button></details>
+            </div>
+          </div>
           <label for="title" class="sr-only">Entry title</label><input class="title-field" id="title" maxlength="100" placeholder="Give this moment a title…" required>
           <label for="body" class="sr-only">Entry text</label><textarea id="body" maxlength="12000" rows="8" placeholder="What’s still with you from today?" required></textarea>
           <div class="page-tools">
@@ -96,14 +118,15 @@
           </div>
         </form>
         <details id="assistant-panel" class="assistant">
-          <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant</summary>
-          <p class="muted" id="ai-capability">Checking browser support…</p>
+          <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant <span class="fine">Draft · Edit · Reflect</span></summary>
+          <div class="ai-provider-row"><div><label for="ai-provider">AI provider</label><select id="ai-provider"><option value="device">On this device</option><option value="cloud">Cloud AI</option></select></div><button id="ai-google" type="button" class="quiet">Continue with Google</button></div>
+          <p class="muted" id="ai-capability" role="status">Checking browser support…</p>
           <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
+          <p id="ai-status" class="notice" role="status"></p>
           <div id="ai-controls" hidden>
             <label for="ai-task">What would help?</label><select id="ai-task"><option value="start">Give me questions to start</option><option value="draft">Turn notes into a first draft</option><option value="polish">Lightly edit a passage</option></select>
             <label for="ai-context">Notes for the assistant <span class="fine">(up to 2,200 characters)</span></label><textarea id="ai-context" maxlength="2200" rows="3" placeholder="A few details, or a passage you want to work on…" autocomplete="off"></textarea>
             <div class="actions"><button id="ai-use-entry" type="button" class="quiet">Copy entry text here</button><button id="ai-generate" type="button" class="primary">Generate suggestion</button><button id="ai-stop" type="button" class="quiet" hidden>Stop</button></div>
-            <p id="ai-status" class="notice" role="status"></p>
             <div id="ai-result" class="ai-result" hidden><h3>Suggestion</h3><p id="ai-output"></p><div id="ai-apply" class="actions" hidden><button type="button" id="ai-append" class="quiet">Add to draft</button><button type="button" id="ai-replace" class="quiet">Replace entry text</button></div></div>
           </div>
         </details>
@@ -128,7 +151,21 @@
       <article class="card thread-main"><h2 id="thread-title">What comes back</h2><p id="thread-note" class="muted"></p><ul id="thread-list"></ul></article>
     </section>
   </main>
-  <footer class="wrap foot"><span>Stored on this device</span><button type="button" id="motion" class="quiet text-action">Pause motion</button></footer>
+  <footer class="wrap foot"><span>Journal stored on this device</span><button type="button" id="motion" class="quiet text-action">Pause motion</button></footer>
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><form method="dialog"><h2 id="confirm-title">Leave this draft?</h2><p id="confirm-copy"></p><div class="actions"><button class="quiet" value="cancel">Cancel</button><button class="primary" value="yes">Continue</button></div></form></dialog>
+  <dialog id="recovery-dialog" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Set up a recovery key</h2>
+    <form id="setup-recovery-form">
+      <p>Make a key you can use to reset your local passphrase. Anyone with the key and your vault file can read your entries.</p>
+      <label for="recovery-password">Current passphrase</label><input id="recovery-password" type="password" required maxlength="256" autocomplete="current-password">
+      <div class="actions"><button type="button" class="quiet" data-close-recovery>Cancel</button><button type="submit" class="primary">Create recovery key</button></div>
+    </form>
+    <section id="recovery-result" aria-label="Your recovery key" hidden>
+      <p>Store this key separately from your encrypted backup. It won’t be shown again. Older backups still use the passphrase or recovery key they were made with.</p>
+      <p class="recovery-code" id="recovery-output"></p>
+      <div class="actions"><button type="button" class="primary" id="download-recovery">Download key</button><button type="button" class="quiet" data-close-recovery>Done</button></div>
+    </section>
+    <p id="recovery-status" class="notice" role="status"></p>
+  </dialog>
 </body>
 </html>

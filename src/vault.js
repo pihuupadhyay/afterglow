@@ -5,24 +5,31 @@ const StillroomVault = (() => {
   const rounds = 600000;
   const maxEnvelope = 3500000;
   const encode = new TextEncoder();
-  const aad = encode.encode(`${type}:1`);
+  const aad = label => encode.encode(`${type}:${label}`);
   const base64 = bytes => {
     let raw = '';
     for (let i = 0; i < bytes.length; i += 8192) raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(raw);
   };
   const unbase64 = text => Uint8Array.from(atob(text), char => char.charCodeAt(0));
+  const toURL = bytes => base64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const importKey = bytes => crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const random = length => crypto.getRandomValues(new Uint8Array(length));
+  const valid = s => typeof s === 'string' && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s);
+  const fixed = (s, size) => typeof s === 'string' && s.length === 4 * Math.ceil(size / 3) && valid(s) && unbase64(s).length === size;
+  function wrapper(value) {
+    if (!value || !fixed(value.iv, 12) || !fixed(value.data, 48)) throw new Error();
+    return { iv: value.iv, data: value.data };
+  }
 
   function parse(raw) {
     try {
       if (typeof raw !== 'string' || raw.length > maxEnvelope) throw new Error();
-      const { format, version, salt, iv, data } = JSON.parse(raw);
-      const valid = s => typeof s === 'string' && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s);
-      if (format !== type || version !== 1 || typeof salt !== 'string' || salt.length !== 24 ||
-          typeof iv !== 'string' || iv.length !== 16 || !valid(salt) || !valid(iv) ||
+      const { format, version, salt, iv, data, password, recovery } = JSON.parse(raw);
+      if (format !== type || ![1, 2].includes(version) || !fixed(salt, 16) || !fixed(iv, 12) ||
           typeof data !== 'string' || data.length < 24 || !valid(data)) throw new Error();
-      if (unbase64(salt).length !== 16 || unbase64(iv).length !== 12) throw new Error();
-      return { format, version, salt, iv, data };
+      const envelope = { format, version, salt, iv, data };
+      return version === 1 ? envelope : { ...envelope, password: wrapper(password), recovery: wrapper(recovery) };
     } catch {
       throw new Error('This is not a supported Stillroom backup, or it is too large.');
     }
@@ -36,36 +43,101 @@ const StillroomVault = (() => {
       { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
 
+  async function encrypt(key, bytes, label) {
+    const iv = random(12);
+    return { iv: base64(iv), data: base64(new Uint8Array(await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: aad(label) }, key, bytes))) };
+  }
+  function decrypt(key, value, label) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unbase64(value.iv), additionalData: aad(label) }, key, unbase64(value.data));
+  }
+  const decodeEntries = bytes => JSON.parse(new TextDecoder().decode(bytes));
+
   async function seal(session, entries) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
     const plaintext = encode.encode(JSON.stringify(entries));
     if (plaintext.length > 2500000) throw new Error('This vault is full. Keep an encrypted backup before removing entries.');
-    const bytes = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, session.key, plaintext);
-    return JSON.stringify({ format: type, version: 1, salt: session.salt, iv: base64(iv), data: base64(new Uint8Array(bytes)) });
+    const hasRecovery = Boolean(session.recovery);
+    const ciphertext = await encrypt(session.key, plaintext, hasRecovery ? '2:entries' : '1');
+    return JSON.stringify({ format: type, version: hasRecovery ? 2 : 1, salt: session.salt, ...ciphertext,
+      ...(hasRecovery ? { password: session.password, recovery: session.recovery } : {}) });
   }
 
-  async function create(password) {
+  function checkPassword(password) {
     if (typeof password !== 'string' || password.length < 12 || !password.trim()) throw new Error('Choose a passphrase with at least 12 characters.');
     if (!globalThis.crypto?.subtle) throw new Error('Open this app over HTTPS or localhost to use the vault.');
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+  }
+  async function create(password) {
+    checkPassword(password);
+    const salt = random(16);
     const session = { salt: base64(salt), key: await keyFor(password, salt) };
     return { session, raw: await seal(session, []) };
   }
 
   async function open(raw, password) {
     const envelope = parse(raw);
-    const session = { salt: envelope.salt, key: await keyFor(password, unbase64(envelope.salt)) };
-    let data;
+    const passwordKey = await keyFor(password, unbase64(envelope.salt));
     try {
-      const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unbase64(envelope.iv), additionalData: aad },
-        session.key, unbase64(envelope.data));
-      data = JSON.parse(new TextDecoder().decode(bytes));
+      const session = { salt: envelope.salt, key: passwordKey };
+      if (envelope.version === 2) {
+        const bytes = new Uint8Array(await decrypt(passwordKey, envelope.password, '2:password'));
+        try { session.key = await importKey(bytes); }
+        finally { bytes.fill(0); }
+        session.password = envelope.password;
+        session.recovery = envelope.recovery;
+      }
+      const data = decodeEntries(await decrypt(session.key, envelope, envelope.version === 2 ? '2:entries' : '1'));
+      return { session, data, raw: JSON.stringify(envelope) };
     } catch {
       throw new Error('Could not unlock the vault. Check the passphrase; the backup may also be damaged.');
     }
-    return { session, data, raw: JSON.stringify(envelope) };
   }
-  return { create, open, seal, maxEnvelope };
+
+  async function enableRecovery(raw, password) {
+    const { data } = await open(raw, password);
+    const salt = random(16), recoveryBytes = random(32), vaultBytes = random(32);
+    try {
+      const [key, passwordKey, recoveryKey] = await Promise.all([
+        importKey(vaultBytes), keyFor(password, salt), importKey(recoveryBytes)
+      ]);
+      const session = { key, salt: base64(salt),
+        password: await encrypt(passwordKey, vaultBytes, '2:password'),
+        recovery: await encrypt(recoveryKey, vaultBytes, '2:recovery') };
+      return { code: toURL(recoveryBytes), session, raw: await seal(session, data) };
+    } finally {
+      vaultBytes.fill(0);
+      recoveryBytes.fill(0);
+    }
+  }
+
+  async function recover(raw, code, password) {
+    checkPassword(password);
+    const envelope = parse(raw);
+    if (envelope.version !== 2) throw new Error('A recovery key was not set up for this vault.');
+    const text = code.trim();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(text)) throw new Error('Enter the 43-character recovery key.');
+    const bytes = unbase64(text.replace(/-/g, '+').replace(/_/g, '/') + '=');
+    let vaultBytes;
+    try {
+      if (toURL(bytes) !== text) throw new Error();
+      vaultBytes = new Uint8Array(await decrypt(await importKey(bytes), envelope.recovery, '2:recovery'));
+      const key = await importKey(vaultBytes);
+      const data = decodeEntries(await decrypt(key, envelope, '2:entries'));
+      const salt = random(16);
+      const session = { key, salt: base64(salt), recovery: envelope.recovery,
+        password: await encrypt(await keyFor(password, salt), vaultBytes, '2:password') };
+      return { session, data, raw: await seal(session, data) };
+    } catch {
+      throw new Error('Could not recover the vault. Check the recovery key; the vault may also be damaged.');
+    } finally {
+      bytes.fill(0);
+      vaultBytes?.fill(0);
+    }
+  }
+  function hasRecovery(raw) {
+    try { return parse(raw).version === 2; } catch { return false; }
+  }
+
+  return { create, open, seal, enableRecovery, recover, hasRecovery, maxEnvelope };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomVault;

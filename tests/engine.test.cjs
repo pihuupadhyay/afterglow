@@ -53,3 +53,27 @@ test('vault encrypts, authenticates, refreshes its nonce and rejects incorrect p
   await assert.rejects(vault.open('{"version":2}', pass), /not a supported/);
   await assert.rejects(vault.create('too short'), /12 characters/);
 });
+
+test('recovery migrates a legacy vault, preserves later entries, and replaces the passphrase', async () => {
+  const oldPass = 'my very first passphrase', newPass = 'a better replacement passphrase';
+  const { session } = await vault.create(oldPass);
+  const legacy = await vault.seal(session, [entry('a', 'Early entry')]);
+  assert.equal(vault.hasRecovery(legacy), false);
+  await assert.rejects(vault.recover(legacy, 'x'.repeat(43), newPass), /not set up/);
+  const updated = await vault.enableRecovery(legacy, oldPass);
+  assert.match(updated.code, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(vault.hasRecovery(updated.raw), true);
+  assert.ok(!updated.raw.includes(updated.code));
+  const later = [entry('a', 'Early entry'), entry('b', 'Written after setting up recovery')];
+  const newest = await vault.seal((await vault.open(updated.raw, oldPass)).session, later);
+  assert.notEqual(JSON.parse(updated.raw).iv, JSON.parse(newest).iv);
+  const wrongKey = (updated.code[0] === 'A' ? 'B' : 'A') + updated.code.slice(1);
+  await assert.rejects(vault.recover(newest, wrongKey, newPass), /Could not recover/);
+  const reset = await vault.recover(newest, updated.code, newPass);
+  assert.deepEqual(reset.data, later);
+  await assert.rejects(vault.open(reset.raw, oldPass), /Could not unlock/);
+  assert.deepEqual((await vault.open(reset.raw, newPass)).data, later);
+  const rotated = await vault.enableRecovery(reset.raw, newPass);
+  await assert.rejects(vault.recover(rotated.raw, updated.code, oldPass), /Could not recover/);
+  assert.deepEqual((await vault.recover(rotated.raw, rotated.code, oldPass)).data, later);
+});

@@ -1,0 +1,6 @@
+project_id = "stillroom"
+
+[functions.stillroom-edit]
+# The function validates the bearer token with Supabase Auth. This works with
+# current signing keys as well as projects that still use legacy JWT secrets.
+verify_jwt = false

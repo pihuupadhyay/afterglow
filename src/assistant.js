@@ -28,6 +28,17 @@ const StillroomAssistant = (() => {
     try { return model?.availability ? await model.availability(options) : 'unavailable'; }
     catch { return 'unavailable'; }
   }
+  function checkResult(result, input) {
+    if (typeof result !== 'string' || !result.trim()) throw new Error('The model returned no text. Try again with fewer notes.');
+    const text = result.trim();
+    if (/echoing back (?:the|your) input|on-device model is not available in chromium/i.test(text) ||
+        text.includes(system) || text.includes(input) || text.includes('\nJournal material (quoted):')) {
+      const error = new Error('This browser echoed the request instead of editing it. No suggestion was added.');
+      error.code = 'MODEL_ECHO';
+      throw error;
+    }
+    return text.slice(0, 4800);
+  }
   async function generate(kind, text, { signal, progress = () => {}, model = globalThis.LanguageModel } = {}) {
     const input = prepare(kind, text);
     if (await availability(model) === 'unavailable') throw new Error('On-device AI isn’t available in this browser. The writing prompts still work.');
@@ -44,13 +55,12 @@ const StillroomAssistant = (() => {
       });
       const result = await session.prompt(input, { signal });
       signal?.throwIfAborted();
-      if (typeof result !== 'string' || !result.trim()) throw new Error('The model returned no text. Try again with fewer notes.');
-      return result.trim().slice(0, 4800);
+      return checkResult(result, input);
     } finally {
       session?.destroy();
     }
   }
-  return { frames, maxInput, prepare, availability, generate };
+  return { frames, maxInput, prepare, availability, generate, checkResult };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomAssistant;

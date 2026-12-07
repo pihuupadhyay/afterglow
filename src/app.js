@@ -7,6 +7,7 @@
   const fields = ['date', 'mood', 'title', 'body', 'tags'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
+  let deviceState = 'checking', echoed = false;
   const narrow = matchMedia('(max-width: 700px)');
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -73,7 +74,8 @@
     $('journal').hidden = !active || view !== 'journal';
     $('threads').hidden = !active || view !== 'threads';
     $('calendar').hidden = !active || view !== 'calendar';
-    $('export').hidden = mode !== 'unlocked';
+    $('vault-tools').hidden = mode !== 'unlocked';
+    $('setup-recovery').textContent = session?.recovery ? 'Replace recovery key' : 'Set up recovery key';
     $('vault-control').hidden = !active;
     $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
@@ -90,6 +92,13 @@
     $('repeat').hidden = !creating || Boolean($('backup').files.length);
     $('repeat-label').hidden = $('repeat').hidden;
     $('restore').hidden = !creating;
+    const restoring = creating && Boolean($('backup').files.length);
+    $('forgot').hidden = creating && !restoring;
+    $('forgot').querySelector('summary').textContent = restoring ? 'Restore with a recovery key' : 'Forgot your passphrase?';
+    const canRecover = !creating && StillroomVault.hasRecovery(stored);
+    $('recover-form').hidden = !canRecover && !restoring;
+    $('forgot-note').textContent = canRecover || restoring ? 'Enter the recovery key you saved, then choose a new local passphrase.'
+      : 'This vault doesn’t have a recovery key. Google can’t reset a vault passphrase.';
     $('vault-submit').textContent = !creating ? 'Sign in' : $('backup').files.length ? 'Restore backup' : 'Create vault';
   }
 
@@ -106,6 +115,9 @@
     entries = [];
     $('filter').value = '';
     $('vault-form').reset();
+    $('recover-form').reset();
+    $('recover-status').textContent = '';
+    $('forgot').open = false;
     $('restore').open = false;
     revealPassword(false);
     fill(null);
@@ -130,6 +142,8 @@
     mode = nextMode;
     view = 'journal';
     $('vault-form').reset();
+    $('recover-form').reset();
+    $('forgot').open = false;
     $('filter').value = '';
     calendarDate = StillroomThreads.browse(entries)[0]?.date ?? today();
     $('entry-index').open = !narrow.matches;
@@ -230,6 +244,56 @@
     assistantStatus('');
   }
 
+  function refreshGoogle() {
+    const connected = StillroomCloud.signedIn();
+    for (const id of ['gate-google', 'ai-google']) {
+      $(id).disabled = !StillroomCloud.enabled;
+      $(id).textContent = connected ? 'Disconnect Google' : 'Continue with Google';
+    }
+    $('google-note').textContent = !StillroomCloud.enabled ? 'Google and Cloud AI aren’t configured on this deployment yet.'
+      : connected ? 'Google is connected for Cloud AI in this tab.' : 'Optional. Connects Cloud AI; it does not access your vault.';
+  }
+
+  function refreshProvider() {
+    refreshGoogle();
+    const cloud = $('ai-provider').value === 'cloud';
+    $('ai-google').hidden = !cloud;
+    $('ai-controls').hidden = cloud ? !StillroomCloud.signedIn()
+      : echoed || deviceState === 'checking' || deviceState === 'unavailable';
+    $('ai-capability').textContent = cloud
+      ? !StillroomCloud.enabled ? 'Cloud AI isn’t connected on this site yet.'
+        : StillroomCloud.signedIn() ? 'Cloud editing sends only the text below to OpenAI after you confirm.'
+          : 'Connect Google to use Cloud AI.'
+      : echoed ? 'This browser exposes a test model, not a working editor. Try Cloud AI or a writing prompt.'
+        : deviceState === 'checking' ? 'Checking browser support…'
+          : deviceState === 'unavailable' ? 'On-device AI isn’t available here. The writing prompts still work.'
+            : deviceState === 'available' ? 'Edits run on this device. Only the text below is used.'
+              : 'Your browser may download a model when you first generate. Your notes stay on this device.';
+  }
+
+  async function googleAction() {
+    if (busy) return;
+    if (StillroomCloud.signedIn()) {
+      draftRequest?.abort();
+      await StillroomCloud.disconnect();
+      refreshProvider();
+      return;
+    }
+    if (!(await leave()) || busy) return;
+    run(async () => StillroomCloud.start());
+  }
+
+  function download(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const link = element('a');
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function renderTimeline() {
     const visible = StillroomThreads.browse(entries, $('filter').value);
     const rows = [];
@@ -326,6 +390,8 @@
     $('vault-control').focus();
   });
   $('backup').addEventListener('change', renderGate);
+  $('gate-google').addEventListener('click', googleAction);
+  $('ai-google').addEventListener('click', googleAction);
   $('vault-form').addEventListener('submit', event => {
     event.preventDefault();
     run(async () => {
@@ -353,6 +419,81 @@
       $('title').focus();
       tell('Vault unlocked.');
     });
+  });
+  $('recover-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const file = mode === 'create' && $('backup').files[0];
+    if (mode !== 'locked' && !file) return;
+    run(async () => {
+      const status = $('recover-status');
+      status.textContent = '';
+      try {
+        const pass = $('recover-pass').value;
+        if (pass !== $('recover-repeat').value) throw new Error('The new passphrases do not match.');
+        if (file && file.size > StillroomVault.maxEnvelope) throw new Error('This backup is too large.');
+        const opened = await StillroomVault.recover(file ? await file.text() : stored, $('recover-code').value, pass);
+        const next = StillroomThreads.validateEntries(opened.data);
+        persist(opened.raw);
+        entries = next;
+        session = opened.session;
+        showJournal('unlocked');
+        $('title').focus();
+        tell('Passphrase reset. Your journal is unlocked.');
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = error.message;
+      }
+    });
+  });
+  const recoveryDialog = $('recovery-dialog');
+  function recoveryReset() {
+    $('setup-recovery-form').reset();
+    $('setup-recovery-form').hidden = false;
+    $('recovery-result').hidden = true;
+    $('recovery-output').textContent = '';
+    $('recovery-status').textContent = '';
+  }
+  $('setup-recovery').addEventListener('click', () => {
+    if (busy || mode !== 'unlocked') return;
+    recoveryReset();
+    $('recovery-title').textContent = session.recovery ? 'Replace recovery key' : 'Set up a recovery key';
+    recoveryDialog.showModal();
+    $('recovery-password').focus();
+  });
+  recoveryDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  recoveryDialog.addEventListener('close', recoveryReset);
+  recoveryDialog.querySelectorAll('[data-close-recovery]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (busy) return;
+      recoveryReset();
+      recoveryDialog.close();
+    });
+  });
+  $('setup-recovery-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (mode !== 'unlocked' || !recoveryDialog.open) return;
+    run(async () => {
+      const status = $('recovery-status');
+      status.textContent = '';
+      try {
+        const updated = await StillroomVault.enableRecovery(stored, $('recovery-password').value);
+        persist(updated.raw);
+        session = updated.session;
+        refreshContext();
+        $('setup-recovery-form').reset();
+        $('setup-recovery-form').hidden = true;
+        $('recovery-output').textContent = updated.code;
+        $('recovery-result').hidden = false;
+        $('recovery-title').textContent = 'Save your recovery key';
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = error.message;
+      }
+    });
+  });
+  $('download-recovery').addEventListener('click', () => {
+    const code = $('recovery-output').textContent;
+    if (code) download(`stillroom-recovery-${today()}.txt`, `${code}\n`, 'text/plain');
   });
   $('new').addEventListener('click', async () => {
     if (busy || !(await leave()) || busy) return;
@@ -421,18 +562,26 @@
     promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
     displayPrompt();
   });
+  $('ai-open').addEventListener('click', () => {
+    if (!$('assistant-panel').open) $('ai-task').value = 'polish';
+    $('assistant-panel').open = true;
+    $('assistant-panel').querySelector('summary').focus();
+  });
+  $('ai-provider').addEventListener('change', () => {
+    draftRequest?.abort();
+    assistantStatus('');
+    refreshProvider();
+  });
   $('assistant-panel').addEventListener('toggle', async () => {
+    $('ai-open').setAttribute('aria-expanded', String($('assistant-panel').open));
     if (!$('assistant-panel').open) {
       draftRequest?.abort();
       return;
     }
-    const state = await StillroomAssistant.availability();
+    deviceState = await StillroomAssistant.availability();
     if (!$('assistant-panel').open) return;
-    $('ai-controls').hidden = state === 'unavailable';
-    $('ai-capability').textContent = state === 'unavailable'
-      ? 'On-device AI isn’t available here. The prompts below work in any browser.'
-      : state === 'available' ? 'Suggestions run on this device. Only the notes you put below are used.'
-        : 'Your browser can download the AI model when you first generate. Your notes stay on this device.';
+    if ((deviceState === 'unavailable' || echoed) && StillroomCloud.enabled) $('ai-provider').value = 'cloud';
+    refreshProvider();
   });
   $('ai-use-entry').addEventListener('click', () => {
     const body = $('body').value;
@@ -447,7 +596,18 @@
   $('ai-stop').addEventListener('click', () => draftRequest?.abort());
   $('ai-generate').addEventListener('click', async () => {
     if (busy || draftRequest) return;
-    const kind = $('ai-task').value;
+    const kind = $('ai-task').value, notes = $('ai-context').value;
+    const cloud = $('ai-provider').value === 'cloud';
+    let input;
+    try { input = StillroomAssistant.prepare(kind, notes); }
+    catch (error) { assistantStatus(error.message, true); return; }
+    if (cloud && !StillroomCloud.signedIn()) {
+      refreshProvider();
+      return;
+    }
+    if (cloud && !(await approve('Send this excerpt to Cloud AI?',
+      'Only the text in the assistant field will go to OpenAI for editing. Your vault, other entries, and passphrase stay here.'))) return;
+    if (busy || draftRequest || !$('assistant-panel').open) return;
     const controller = new AbortController();
     draftRequest = controller;
     suggestion = '';
@@ -457,12 +617,13 @@
     $('ai-stop').hidden = false;
     assistantStatus('Working on a suggestion…');
     try {
-      const result = await StillroomAssistant.generate(kind, $('ai-context').value, {
+      const result = cloud ? StillroomAssistant.checkResult(await StillroomCloud.edit(kind, notes.trim(), controller.signal), input)
+        : await StillroomAssistant.generate(kind, notes, {
         signal: controller.signal,
         progress: percent => {
           if (draftRequest === controller && Number.isFinite(percent)) assistantStatus(`Downloading the on-device model… ${percent}%`);
         }
-      });
+        });
       if (draftRequest !== controller || controller.signal.aborted) return;
       suggestion = result;
       $('ai-output').textContent = result;
@@ -471,6 +632,8 @@
       assistantStatus('Suggestion ready. Nothing was added to your entry.');
     } catch (error) {
       if (draftRequest === controller) {
+        if (!cloud && error.code === 'MODEL_ECHO') echoed = true;
+        refreshProvider();
         assistantStatus(controller.signal.aborted ? 'Suggestion stopped.' : (error.name === 'QuotaExceededError'
           ? 'The on-device model couldn’t fit this passage. Try fewer notes.' : error.message || 'Could not generate a suggestion.'), !controller.signal.aborted);
       }
@@ -530,14 +693,7 @@
   });
   $('export').addEventListener('click', () => {
     if (busy || mode !== 'unlocked' || !stored) return;
-    const url = URL.createObjectURL(new Blob([stored], { type: 'application/json' }));
-    const link = element('a');
-    link.href = url;
-    link.download = `stillroom-${today()}.json`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(`stillroom-${today()}.json`, stored, 'application/json');
     tell(isDirty() ? 'Encrypted backup downloaded. Unsaved edits are not included.' : 'Encrypted backup downloaded.');
   });
   window.addEventListener('beforeunload', event => {
@@ -548,4 +704,11 @@
 
   try { stored = localStorage.getItem(storeKey); } catch { /* The sample still works without storage. */ }
   goToVault(false);
+  refreshProvider();
+  StillroomCloud.finish().then(connected => {
+    if (!connected) return;
+    $('ai-provider').value = 'cloud';
+    refreshProvider();
+    tell('Google connected for Cloud AI. Your local vault still uses its passphrase.');
+  }).catch(error => tell(error.message || 'Google sign-in failed.', true));
 })();

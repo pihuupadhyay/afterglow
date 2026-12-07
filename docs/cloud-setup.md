@@ -1,0 +1,12 @@
+# Enable Google sign-in and Cloud AI
+
+The GitHub Pages frontend contains no API secrets. Cloud features are off until a Supabase project has been configured. The local journal and recovery key do not need Supabase.
+
+1. Create a [Supabase](https://supabase.com/) project. From this repository, authenticate the Supabase CLI, run `supabase link --project-ref YOUR_PROJECT_REF`, then `supabase db push`. The migration gives the server a daily limit of 20 requests per Google account and 200 for the project.
+2. In Google Cloud, configure an OAuth web client. Add `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback` as its authorized redirect URI. Enable Google in **Supabase → Authentication → Sign In / Providers** and enter the Google client ID and secret there. If your Google consent screen is in testing mode, add the accounts that should be able to sign in.
+3. Under **Supabase → Authentication → URL Configuration**, allow the exact app URL, `https://pihuupadhyay.github.io/stillroom/`. Also allow the exact localhost URL you use, if testing locally.
+4. Add `OPENAI_API_KEY` to the **Supabase Edge Function secrets**. Set `STILLROOM_ALLOWED_ORIGINS` to `https://pihuupadhyay.github.io` (comma-separated origins if you also test on localhost). Deploy with `supabase functions deploy stillroom-edit`. The server uses its automatically supplied service-role key to claim quota and verifies the Google identity with Supabase Auth on each request.
+5. Put **only** the Supabase project URL and its **publishable** key (`sb_publishable_…`) in `src/cloud-config.js`. Commit and push to GitHub Pages. Never add the OpenAI key, service-role key, or Google client secret to the frontend or repo.
+6. On the live page, choose **Continue with Google**, then enter your local vault or the sample. Open **AI edit → Cloud AI** and test with fictional text. Confirm that canceling the consent dialog sends no request and that a confirmed request previews a suggestion without editing the original.
+
+Google signs users into Cloud AI, not the encrypted notebook. Nothing is copied from vault storage to the backend. Each confirmed request sends just the chosen writing task and the excerpt in the assistant field. The function requests `store: false` from OpenAI and does not log the excerpt; this is not a promise that the provider has zero retention. AI calls may incur provider charges. Set account billing limits and keep an eye on usage.
