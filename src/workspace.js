@@ -9,7 +9,8 @@ const StillroomWorkspace = (() => {
     return el;
   };
   const dateFull = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  const short = new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' });
+  const short = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+  const monthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const date = key => new Date(`${key}T00:00:00Z`);
   const dateLabel = key => dateFull.format(date(key));
   const excerpt = (text, limit = 165) => {
@@ -38,10 +39,10 @@ const StillroomWorkspace = (() => {
       node.append(...children);
       return node;
     };
-    function heading(title, description) {
+    function heading(title, description, target = root) {
       const head = make('header', '', 'work-heading');
       head.append(make('h1', title), make('p', description, 'muted'));
-      root.append(head);
+      target.append(head);
     }
     function inputWithLabel(parent, id, title, tag = 'input') {
       const label = make('label', title);
@@ -109,9 +110,10 @@ const StillroomWorkspace = (() => {
       for (let i = -6; i <= 0; i++) {
         const key = StillroomCalendar.shiftDay(config.today, i);
         const day = button('', () => api.calendar(key), 'quiet week-day');
-        day.append(make('span', short.format(date(key)), 'fine'), make('strong', String(Number(key.slice(-2)))));
+        const weekday = short.format(date(key)), dayNumber = String(Number(key.slice(-2)));
         const total = marks.get(key)?.length ?? 0;
-        day.setAttribute('aria-label', `${dateLabel(key)}, ${total} ${total === 1 ? 'entry' : 'entries'}`);
+        day.append(make('span', weekday, 'fine'), ' ', make('strong', dayNumber),
+          make('span', `, ${monthYear.format(date(key))}, ${total} ${total === 1 ? 'entry' : 'entries'}`, 'sr-only'));
         if (marks.has(key)) day.dataset.marked = 'yes';
         if (!i) day.setAttribute('aria-current', 'date');
         dayStrip.append(day);
@@ -159,13 +161,13 @@ const StillroomWorkspace = (() => {
       return svg;
     }
 
-    function insights() {
+    function insights(target) {
       const current = api.state();
       const a = StillroomNotebook.insights(current.entries, current.today, days);
-      heading('Insights', 'Writing activity and the moods you chose for your entries.');
+      heading('Insights', 'Writing activity and the moods you chose for your entries.', target);
       const trend = card('Mood trend');
       const period = row(...[7, 30, 90].map(n => {
-        const b = button(`${n}d`, () => { days = n; show('insights'); root.querySelector(`[data-period="${n}"]`)?.focus(); });
+        const b = button(`${n}d`, () => { days = n; show('insights'); root.querySelector(`[data-period="${n}"]`)?.focus({ preventScroll: true }); });
         b.dataset.period = String(n);
         b.setAttribute('aria-pressed', String(n === days));
         return b;
@@ -216,7 +218,7 @@ const StillroomWorkspace = (() => {
         }
         breakdown.append(part);
       }
-      root.append(trend, make('h2', 'Lifetime totals', 'work-subheading'), totals, breakdown);
+      target.append(trend, make('h2', 'Lifetime totals', 'work-subheading'), totals, breakdown);
     }
 
     function people() {
@@ -438,7 +440,12 @@ const StillroomWorkspace = (() => {
     function close() { ambient?.close(); ambient = undefined; cloudSync = undefined; root.replaceChildren(); }
     function show(view) {
       close();
-      views[view]?.();
+      root.dataset.view = view;
+      if (view === 'insights') {
+        const group = make('div', '', 'insights-stack');
+        insights(group);
+        root.append(group);
+      } else views[view]?.();
       if (view === 'search') root.querySelector('#workspace-search')?.focus();
     }
     function reset() { close(); quickDraft = quickMood = ''; messages = []; days = 7; promptIndex = 0; }

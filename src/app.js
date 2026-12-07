@@ -140,10 +140,12 @@
 
   function refreshContext() {
     const active = notebookOpen();
-    document.body.dataset.surface = !active ? 'locked' : StillroomWorkspace.owned.has(view) ? 'workspace' : 'editor';
+    const opening = mode === 'opening';
+    document.body.dataset.surface = opening ? 'opening' : !active ? 'locked' : StillroomWorkspace.owned.has(view) ? 'workspace' : 'editor';
     document.body.dataset.view = active ? view : '';
     $('tabs').hidden = !active;
-    $('gate').hidden = active;
+    $('gate').hidden = active || opening;
+    $('unlock-scene').hidden = !opening;
     $('workspace').hidden = !active || !StillroomWorkspace.owned.has(view);
     $('desk-hero').hidden = !active || StillroomWorkspace.owned.has(view);
     $('journal').hidden = !active || view !== 'journal';
@@ -558,6 +560,31 @@
     $('username').focus();
   });
 
+  async function showUnlockScene() {
+    if (lessMotion.matches || document.documentElement.dataset.motion === 'off' || document.hidden) return;
+    const door = $('vault-door');
+    await new Promise(resolve => {
+      function finish() {
+        clearTimeout(timer);
+        door.removeEventListener('animationend', ended);
+        lessMotion.removeEventListener('change', preferenceChanged);
+        document.removeEventListener('visibilitychange', visibilityChanged);
+        resolve();
+      }
+      const ended = event => { if (event.target === door && event.animationName === 'vault-door-open') finish(); };
+      const preferenceChanged = () => { if (lessMotion.matches) finish(); };
+      const visibilityChanged = () => { if (document.hidden) finish(); };
+      const timer = setTimeout(finish, 1400);
+      door.addEventListener('animationend', ended);
+      lessMotion.addEventListener('change', preferenceChanged);
+      document.addEventListener('visibilitychange', visibilityChanged);
+      mode = 'opening';
+      tell();
+      refreshContext();
+      $('unlock-scene-title').focus({ preventScroll: true });
+    });
+  }
+
   async function enterVault(opened, name, rewrite) {
     if (opened.profile && opened.profile !== name) throw new Error('That username does not match this notebook.');
     const next = StillroomThreads.validateEntries(opened.data ?? []);
@@ -567,6 +594,7 @@
     }
     entries = next;
     session = opened.session;
+    await showUnlockScene();
     showJournal('unlocked');
     document.body.dataset.transition = 'unlocked';
     $('quick-memory').focus({ preventScroll: true });

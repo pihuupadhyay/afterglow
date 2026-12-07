@@ -8,7 +8,7 @@
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=workspace-1"></script>
-  <link rel="stylesheet" href="style.css?v=sidebar-1">
+  <link rel="stylesheet" href="style.css?v=vault-opening-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,8 +18,8 @@
   <script defer src="src/cloud.js?v=daylight-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/workspace.js?v=quiet-1"></script>
-  <script defer src="src/app.js?v=sidebar-1"></script>
+  <script defer src="src/workspace.js?v=vault-opening-1"></script>
+  <script defer src="src/app.js?v=vault-opening-1"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -28,8 +28,8 @@
   <div id="sidebar-scrim" class="sidebar-scrim" aria-hidden="true" hidden></div>
   <header class="top" id="app-sidebar">
     <a class="brand" href="./index.html">
-      <span class="seal" aria-hidden="true">✦</span>
-      <span class="brand-type" data-word="Stillroom"><span>Stillroom</span></span>
+      <span class="seal" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span>
+      <span>Stillroom</span>
     </a>
     <nav id="tabs" aria-label="Journal views" hidden>
       <div class="nav-group" role="group" aria-labelledby="nav-write">
@@ -71,6 +71,45 @@
     </section>
     <p id="notice" role="status" class="notice"></p>
     <div class="reminder-banner" id="reminder-banner" role="status" hidden><span>It’s time for a little writing.</span><button type="button" id="dismiss-reminder" class="quiet">Dismiss reminder</button></div>
+    <section class="unlock-scene" id="unlock-scene" aria-labelledby="unlock-scene-title" hidden>
+      <svg viewBox="0 0 430 248" class="unlock-illustration" aria-hidden="true" fill="none">
+        <ellipse cx="220" cy="224" rx="154" ry="11" fill="var(--unlock-shadow)" opacity=".63"/>
+        <rect x="199" y="38" width="157" height="178" rx="23" fill="var(--accent-wash)" stroke="var(--selection-line)" stroke-width="3"/>
+        <path d="M209 201h137" stroke="var(--selection-line)" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="277" cy="124" r="62" fill="var(--unlock-shadow)" stroke="var(--selection-line)" stroke-width="2"/>
+        <circle class="vault-light" cx="277" cy="124" r="56" fill="var(--unlock-glow)"/>
+        <path class="vault-book" fill="var(--primary-fill)" stroke="var(--primary-ink)" stroke-width="1.5" d="M256 111a4 4 0 0 1 4-4h27v31h-26a5 5 0 0 0-5 4v-31Zm0 30a5 5 0 0 1 5-4h26v7h-26a4 4 0 0 1-5-3Z"/>
+        <path class="vault-sparkle" d="M249 91h11m-5-5v10m35 49h9m-4-5v10m11-42h9m-4-5v10" stroke="var(--unlock-glint)" stroke-width="2" stroke-linecap="round"/>
+        <g id="vault-door">
+          <circle cx="277" cy="124" r="57" fill="var(--prompt-wash)" stroke="var(--orchid)" stroke-width="2.5"/>
+          <circle cx="277" cy="124" r="47" stroke="var(--selection-line)" stroke-width="1.5" stroke-dasharray="3 4"/>
+          <path d="M320 99h12m-12 51h12" stroke="var(--orchid)" stroke-width="4" stroke-linecap="round"/>
+          <g class="vault-wheel" stroke="var(--peach)" stroke-width="4" stroke-linecap="round">
+            <circle cx="256" cy="126" r="16"/><path d="M256 114v24m-12-12h24"/>
+          </g>
+        </g>
+        <g class="vault-guide">
+          <path d="M113 128c-16-3-28-12-24-23 5-13 20-5 23 6l1 17Z" fill="var(--unlock-hair)"/>
+          <path d="M140 179l-3 27 16 10m12-37 3 27 16 10" stroke="var(--unlock-hair)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M144 218h18m15 0h18" stroke="var(--paper)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M116 174c-2-18 9-31 22-34 15-3 27 5 32 17l9 30h-63v-13Z" fill="var(--primary-fill)" stroke="var(--selection-line)" stroke-width="2"/>
+          <path d="M131 148c-8 9-15 18-23 22" stroke="var(--unlock-skin)" stroke-width="9" stroke-linecap="round"/>
+          <g class="guide-arm">
+            <path d="M160 152c14 1 23-9 39-10" stroke="var(--primary-fill)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M198 142c11 0 21-5 34-7" stroke="var(--unlock-skin)" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="234" cy="135" r="5.5" fill="var(--unlock-skin)"/>
+          </g>
+          <path d="M111 112c-3-19 9-35 30-36 16-1 29 9 33 24 3 15-3 32-13 39-6 5-19 6-30-1-11-7-17-16-20-26Z" fill="var(--unlock-skin)"/>
+          <path d="M111 119c-9-6-10-24-3-34 8-11 21-16 36-14 18 1 30 13 30 24-13 1-25-3-31-9-6 13-17 19-29 20l-3 13Z" fill="var(--unlock-hair)"/>
+          <path d="M149 108h.1m15-2h.1" stroke="var(--unlock-hair)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M151 121c4 4 9 3 12-2" stroke="var(--unlock-hair)" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="144" cy="117" r="3" fill="var(--unlock-blush)"/>
+          <path d="M117 100l7-4" stroke="var(--primary-fill)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <h1 id="unlock-scene-title" tabindex="-1">Opening your notebook</h1>
+      <p class="muted" role="status">Just a little turn of the lock.</p>
+    </section>
     <section id="gate" class="gate" aria-labelledby="vault-title">
       <div class="welcome">
         <svg class="night-window" viewBox="0 0 360 286" fill="none" aria-hidden="true">

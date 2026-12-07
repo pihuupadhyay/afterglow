@@ -34,6 +34,12 @@
   --window-ridge-mid: #3b334f;
   --window-ridge-near: #28243b;
   --star-warm: #f8c7b2;
+  --unlock-skin: #eec1a9;
+  --unlock-hair: #533745;
+  --unlock-blush: #cf817e;
+  --unlock-shadow: #1b1524;
+  --unlock-glow: #7c4d64;
+  --unlock-glint: #fcdbab;
   --serif: Georgia, "Times New Roman", serif;
   --slow-ease: cubic-bezier(.2,.65,.28,1);
   --rail-width: 224px;
@@ -73,6 +79,12 @@
   --window-ridge-mid: #9d778f;
   --window-ridge-near: #855f7b;
   --star-warm: #b77c61;
+  --unlock-skin: #e6aa8f;
+  --unlock-hair: #523543;
+  --unlock-blush: #c17171;
+  --unlock-shadow: #e4cfd8;
+  --unlock-glow: #f6deb3;
+  --unlock-glint: #93562e;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--night); color: var(--paper); isolation: isolate; }
@@ -180,26 +192,9 @@ body[data-sidebar="open"] .sidebar-toggle svg { transform: rotateY(180deg); }
   text-decoration: none;
   white-space: nowrap;
   font: 1.35rem/1.2 var(--serif);
-  transform-origin: left center;
-  transition: transform .36s var(--slow-ease);
 }
-.brand-type { position: relative; }
-.brand-type > span, .brand-type::after { transition: opacity .28s ease, transform .32s var(--slow-ease); }
-.brand-type > span { display: block; }
-.brand-type::after {
-  content: attr(data-word) / "";
-  position: absolute;
-  inset: 0 auto auto 0;
-  opacity: 0;
-  color: var(--peach);
-  font: 600 italic 1.05em/1.15 Palatino, "Book Antiqua", Georgia, serif;
-  transform: translateY(2px);
-  pointer-events: none;
-}
-.brand:is(:hover, :focus-visible) { transform: scale(1.065); }
-.brand:is(:hover, :focus-visible) .brand-type > span { opacity: 0; }
-.brand:is(:hover, :focus-visible) .brand-type::after { opacity: 1; transform: translateY(0); }
 .seal {
+  position: relative;
   display: inline-grid;
   place-items: center;
   color: var(--peach);
@@ -207,8 +202,11 @@ body[data-sidebar="open"] .sidebar-toggle svg { transform: rotateY(180deg); }
   height: 29px;
   border: 1px solid var(--rule);
   border-radius: 50%;
-  font-size: .93rem;
 }
+.seal svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.seal::after { position: absolute; inset: -2px; content: ""; border-radius: 50%; border: 1px solid var(--peach); opacity: 0; pointer-events: none; }
+.brand:is(:hover, :focus-visible) .seal svg { animation: small-orbit .55s var(--slow-ease); }
+.brand:is(:hover, :focus-visible) .seal::after { animation: seal-glimmer .65s ease-out; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; color: var(--paper); }
 button:disabled { cursor: default; opacity: .6; }
@@ -411,6 +409,22 @@ textarea {
   margin-block: clamp(18px, 5vw, 63px) 24px;
   align-items: stretch;
 }
+body[data-surface="opening"] :is(.top, .foot) { display: none; }
+.unlock-scene {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding-block: 22px;
+}
+.unlock-illustration { display: block; width: min(100%, 390px); height: auto; overflow: visible; }
+.unlock-scene h1 { font-size: clamp(1.8rem, 6vw, 3rem); margin-block: 12px 6px; }
+.unlock-scene p { margin-bottom: 0; }
+.unlock-scene:not([hidden]) .guide-arm { transform-box: fill-box; transform-origin: left center; animation: guide-reach 1.07s var(--slow-ease) both; }
+.unlock-scene:not([hidden]) .vault-wheel { transform-box: fill-box; transform-origin: center; animation: vault-wheel-turn .42s var(--slow-ease) .16s both; }
+.unlock-scene:not([hidden]) #vault-door { transform-box: fill-box; transform-origin: right center; animation: vault-door-open .76s var(--slow-ease) .39s both; }
+.unlock-scene:not([hidden]) :is(.vault-book, .vault-sparkle) { animation: vault-treasure .58s ease-out .54s both; }
 .welcome {
   display: flex;
   flex-direction: column;
@@ -549,7 +563,9 @@ dialog p { margin-top: 7px; color: var(--muted); }
 
 .workspace { padding-block: clamp(18px, 4vw, 35px) 8px; }
 .workspace:not([hidden]) { animation: arrive .64s var(--slow-ease); }
+.workspace[data-view="insights"]:not([hidden]) { animation: none; }
 .workspace > * { animation: section-rise .63s var(--slow-ease) backwards; }
+.workspace > .insights-stack { animation: insights-rise .8s var(--slow-ease) backwards; }
 .workspace > :nth-child(2) { animation-delay: .04s; }
 .workspace > :nth-child(3) { animation-delay: .08s; }
 .workspace > :nth-child(4) { animation-delay: .12s; }
@@ -652,6 +668,30 @@ dialog p { margin-top: 7px; color: var(--muted); }
 @keyframes small-orbit {
   from { transform: rotate(0); }
   to { transform: rotate(90deg); }
+}
+@keyframes seal-glimmer {
+  from { opacity: .65; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.36); }
+}
+@keyframes insights-rise {
+  from { transform: translateY(12px); }
+  to { transform: translateY(0); }
+}
+@keyframes guide-reach {
+  0%, 100% { transform: rotate(0); }
+  32%, 59% { transform: rotate(-8deg); }
+}
+@keyframes vault-wheel-turn {
+  from { transform: rotate(0); }
+  to { transform: rotate(95deg); }
+}
+@keyframes vault-door-open {
+  from { transform: scaleX(1); }
+  to { transform: translateX(15px) skewY(-7deg) scaleX(.18); }
+}
+@keyframes vault-treasure {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .layout:not([hidden]), .gate:not([hidden]) { animation: arrive .64s var(--slow-ease) both; }
 .hero:not([hidden]) > :is(div, button), .foot > *,
