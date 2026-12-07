@@ -74,7 +74,12 @@ const StillroomWorkspace = (() => {
 
     function today() {
       const config = api.state();
-      heading(config.name ? `Today, ${config.name}` : 'Today', dateLabel(config.today));
+      const cover = make('header', '', 'today-heading scenic');
+      const when = make('time', dateLabel(config.today), 'today-date');
+      when.dateTime = config.today;
+      cover.append(document.querySelector('.welcome .scenic-art').cloneNode(true),
+        make('p', 'Your journal', 'overline'), make('h1', config.name ? `Today, ${config.name}` : 'Today'), when);
+      root.append(cover);
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
       writing.append(make('h2', 'Quick entry'));
