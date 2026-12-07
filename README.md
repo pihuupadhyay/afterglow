@@ -4,7 +4,7 @@ A local journal for the things you want to remember. [Open the live demo](https:
 
 ![Stillroom’s timeline and writing page](docs/journal.png)
 
-[Sidebar](docs/sidebar.png) · [Today](docs/today.png) · [Mood picker](docs/entry-mood.png) · [Vault opening](docs/vault-opening.png) · [Day theme](docs/day.png)
+[Sidebar](docs/sidebar.png) · [Today](docs/today.png) · [Mood picker](docs/entry-mood.png) · [Sign-in transition](docs/vault-opening.png) · [Day theme](docs/day.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -26,7 +26,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - **Settings** includes a local display name, System/Day/Night appearance, vault lock and reset, readable JSON export or clipboard copy, in-app writing reminders, and a consent-gated ambient recorder.
 - Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). Try it in the sample without signing in, using fictional excerpts (700 characters, 20 shared requests per day). Private notebooks have their own limits. The **Cloud AI** switch is off until you opt in.
 - The same sidebar follows every notebook view. Hide it for a full-width page or open it as a drawer on phones. The **Day/Night** switch remembers your theme. Page content rises into place without fading; **Pause motion** and your device’s reduced-motion setting turn motion off.
-- Insights rises as one panel. The logo keeps its typeface and twirls only the star on hover. A short illustrated vault-opening scene plays after a successful unlock, unless motion is paused or reduced.
+- Insights rises as one panel. The logo keeps its typeface and twirls only the star on hover. After a successful unlock, a star circles the Stillroom title once before Today loads, unless motion is paused or reduced.
 
 ## How it works
 

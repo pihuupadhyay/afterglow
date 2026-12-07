@@ -562,20 +562,20 @@
 
   async function showUnlockScene() {
     if (lessMotion.matches || document.documentElement.dataset.motion === 'off' || document.hidden) return;
-    const door = $('vault-door');
+    const star = $('unlock-star');
     await new Promise(resolve => {
       function finish() {
         clearTimeout(timer);
-        door.removeEventListener('animationend', ended);
+        star.removeEventListener('animationend', ended);
         lessMotion.removeEventListener('change', preferenceChanged);
         document.removeEventListener('visibilitychange', visibilityChanged);
         resolve();
       }
-      const ended = event => { if (event.target === door && event.animationName === 'vault-door-open') finish(); };
+      const ended = event => { if (event.target === star) finish(); };
       const preferenceChanged = () => { if (lessMotion.matches) finish(); };
       const visibilityChanged = () => { if (document.hidden) finish(); };
-      const timer = setTimeout(finish, 1400);
-      door.addEventListener('animationend', ended);
+      const timer = setTimeout(finish, 1300);
+      star.addEventListener('animationend', ended);
       lessMotion.addEventListener('change', preferenceChanged);
       document.addEventListener('visibilitychange', visibilityChanged);
       mode = 'opening';

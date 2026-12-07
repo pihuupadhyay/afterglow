@@ -34,12 +34,6 @@
   --window-ridge-mid: #3b334f;
   --window-ridge-near: #28243b;
   --star-warm: #f8c7b2;
-  --unlock-skin: #eec1a9;
-  --unlock-hair: #533745;
-  --unlock-blush: #cf817e;
-  --unlock-shadow: #1b1524;
-  --unlock-glow: #7c4d64;
-  --unlock-glint: #fcdbab;
   --serif: Georgia, "Times New Roman", serif;
   --slow-ease: cubic-bezier(.2,.65,.28,1);
   --rail-width: 224px;
@@ -79,12 +73,6 @@
   --window-ridge-mid: #9d778f;
   --window-ridge-near: #855f7b;
   --star-warm: #b77c61;
-  --unlock-skin: #e6aa8f;
-  --unlock-hair: #523543;
-  --unlock-blush: #c17171;
-  --unlock-shadow: #e4cfd8;
-  --unlock-glow: #f6deb3;
-  --unlock-glint: #93562e;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--night); color: var(--paper); isolation: isolate; }
@@ -418,13 +406,31 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
   text-align: center;
   padding-block: 22px;
 }
-.unlock-illustration { display: block; width: min(100%, 390px); height: auto; overflow: visible; }
-.unlock-scene h1 { font-size: clamp(1.8rem, 6vw, 3rem); margin-block: 12px 6px; }
+.unlock-title-frame {
+  --unlock-radius: min(40vw, 183px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(86vw, 390px);
+  min-height: clamp(100px, 31vw, 145px);
+}
+.unlock-scene h1 { font-size: clamp(2.6rem, 10vw, 4rem); margin: 0; }
 .unlock-scene p { margin-bottom: 0; }
-.unlock-scene:not([hidden]) .guide-arm { transform-box: fill-box; transform-origin: left center; animation: guide-reach 1.07s var(--slow-ease) both; }
-.unlock-scene:not([hidden]) .vault-wheel { transform-box: fill-box; transform-origin: center; animation: vault-wheel-turn .42s var(--slow-ease) .16s both; }
-.unlock-scene:not([hidden]) #vault-door { transform-box: fill-box; transform-origin: right center; animation: vault-door-open .76s var(--slow-ease) .39s both; }
-.unlock-scene:not([hidden]) :is(.vault-book, .vault-sparkle) { animation: vault-treasure .58s ease-out .54s both; }
+.unlock-orbit { position: absolute; inset: 0; display: grid; place-items: center; transform: scaleY(.28); pointer-events: none; }
+#unlock-star { position: relative; width: 0; height: 0; }
+#unlock-star svg {
+  position: absolute;
+  left: var(--unlock-radius);
+  top: 0;
+  width: 25px;
+  height: 25px;
+  stroke: var(--peach);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  transform: translate(-50%, -50%) scaleY(3.5714);
+}
+.unlock-scene:not([hidden]) #unlock-star { animation: notebook-orbit 1.08s ease-in-out both; }
+.unlock-scene:not([hidden]) #unlock-star svg { animation: notebook-orbit-upright 1.08s ease-in-out both; }
 .welcome {
   display: flex;
   flex-direction: column;
@@ -677,21 +683,13 @@ dialog p { margin-top: 7px; color: var(--muted); }
   from { transform: translateY(12px); }
   to { transform: translateY(0); }
 }
-@keyframes guide-reach {
-  0%, 100% { transform: rotate(0); }
-  32%, 59% { transform: rotate(-8deg); }
+@keyframes notebook-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
-@keyframes vault-wheel-turn {
-  from { transform: rotate(0); }
-  to { transform: rotate(95deg); }
-}
-@keyframes vault-door-open {
-  from { transform: scaleX(1); }
-  to { transform: translateX(15px) skewY(-7deg) scaleX(.18); }
-}
-@keyframes vault-treasure {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes notebook-orbit-upright {
+  from { transform: translate(-50%, -50%) rotate(0deg) scaleY(3.5714); }
+  to { transform: translate(-50%, -50%) rotate(-360deg) scaleY(3.5714); }
 }
 .layout:not([hidden]), .gate:not([hidden]) { animation: arrive .64s var(--slow-ease) both; }
 .hero:not([hidden]) > :is(div, button), .foot > *,
