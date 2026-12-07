@@ -16,11 +16,11 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 - Write, edit, search, and delete entries on a date-based timeline. Add your own mood and tags.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.
-- The editor keeps date, mood, and tags under **Entry details**. On phones, use **Browse entries** to open the index without losing space on the writing page.
+- The editor keeps date, mood, and tags under **Entry details**. Use **Browse entries** on any screen to collapse or expand the index.
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in with a passphrase for this browser’s vault. Turn on a recovery key under **Vault settings** so you can reset that passphrase later, and back up the encrypted journal independently.
-- Optional Google sign-in and Cloudflare Workers AI editing use a [separate cloud connection](docs/cloud-setup.md). Google never holds the key to the local vault.
+- Optional Google sign-in and Cloudflare Workers AI editing use a [separate cloud connection](docs/cloud-setup.md). Turn on the **Cloud AI** switch once per Google session; switch it off anytime. Google never holds the key to the local vault.
 - The sign-in illustration is drawn in SVG, with CSS-only motion. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works
@@ -33,7 +33,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 [`calendar.js`](src/calendar.js) groups entries by ISO day in one pass and builds a Monday-first month grid. It uses UTC for date arithmetic so navigation does not depend on daylight-saving transitions. **Today** follows the device’s local date.
 
-[`assistant.js`](src/assistant.js) uses the [Chrome Prompt API](https://developer.chrome.com/docs/ai/prompt-api) with a fresh session per request. A first request on compatible desktop Chrome may download the model. Chromium test implementations that echo prompts are rejected. Other browsers have human-written prompts and can use the cloud provider if the site operator has configured it. Cloud requests send only the selected task and the assistant field after confirmation.
+[`assistant.js`](src/assistant.js) uses the [Chrome Prompt API](https://developer.chrome.com/docs/ai/prompt-api) with a fresh session per request. A first request on compatible desktop Chrome may download the model. Chromium test implementations that echo prompts are rejected. Other browsers have human-written prompts and can use the cloud provider if the site operator has configured it. **Generate suggestion** sends only the selected task and the assistant field, and only when the Cloud AI switch is on.
 
 ## Limits
 

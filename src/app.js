@@ -9,6 +9,8 @@
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
   let confirmation;
+  let entryListPreference;
+  try { entryListPreference = sessionStorage.getItem('stillroom.entries-view'); } catch { /* Use the screen-size default. */ }
   const narrow = matchMedia('(max-width: 700px)');
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -47,7 +49,7 @@
     const buttons = [...document.querySelectorAll('button')].filter(button => !button.disabled);
     buttons.forEach(button => { button.disabled = true; });
     try { await work(); } catch (error) { tell(error.message, true); }
-    finally { buttons.forEach(button => { button.disabled = false; }); busy = false; }
+    finally { buttons.forEach(button => { button.disabled = false; }); busy = false; refreshProvider(); }
   }
 
   function resolveConfirmation(accepted) {
@@ -94,7 +96,8 @@
     $('vault-tools').hidden = mode !== 'unlocked';
     $('setup-recovery').textContent = session?.recovery ? 'Replace recovery key' : 'Set up recovery key';
     $('vault-control').hidden = !active;
-    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
+    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault'
+      : StillroomCloud.signedIn() ? (stored ? 'Unlock vault' : 'Create vault') : 'Sign in';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
     $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? 'Private vault · Unlocked' : '';
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
@@ -163,7 +166,7 @@
     $('forgot').open = false;
     $('filter').value = '';
     calendarDate = StillroomThreads.browse(entries)[0]?.date ?? today();
-    $('entry-index').open = !narrow.matches;
+    updateEntryIndex();
     tell();
     fill(StillroomThreads.browse(entries)[0] ?? null);
     refreshContext();
@@ -174,6 +177,8 @@
     const values = { date: entry?.date ?? date, title: entry?.title ?? '',
       body: entry?.body ?? '', mood: entry?.mood ?? '', tags: entry?.tags.join(', ') ?? '' };
     for (const name of fields) $(name).value = values[name];
+    const editor = $('entry-form');
+    editor.dataset.pageTurn = editor.dataset.pageTurn === 'one' ? 'two' : 'one';
     basis = JSON.stringify(line());
     $('entry-details').open = false;
     $('edit-title').textContent = entry ? 'On the page' : 'A new entry';
@@ -251,35 +256,47 @@
   function resetAssistant() {
     draftRequest?.abort();
     draftRequest = null;
-    suggestion = '';
     $('assistant-panel').open = false;
     $('ai-context').value = '';
-    $('ai-output').textContent = '';
-    $('ai-result').hidden = true;
+    clearSuggestion();
     $('ai-stop').hidden = true;
     $('ai-generate').disabled = false;
     assistantStatus('');
   }
 
+  function clearSuggestion() {
+    suggestion = '';
+    $('ai-output').textContent = '';
+    $('ai-result').hidden = true;
+  }
+
   function refreshGoogle() {
     const connected = StillroomCloud.signedIn();
     for (const id of ['gate-google', 'ai-google']) {
-      $(id).disabled = !StillroomCloud.enabled;
+      $(id).disabled = busy || !StillroomCloud.enabled;
       $(id).textContent = connected ? 'Disconnect Google' : 'Continue with Google';
     }
     $('google-note').textContent = !StillroomCloud.enabled ? 'Google and Cloud AI aren’t configured on this deployment yet.'
-      : connected ? 'Google is connected for Cloud AI in this tab.' : 'Optional. Connects Cloud AI; it does not access your vault.';
+      : connected ? 'Google is connected in this tab. Your vault remains separate.' : 'Sign in to use Cloud AI. Google cannot unlock your vault.';
+    $('oauth-browser').hidden = window.self === window.top && !$('oauth-browser').dataset.failed;
   }
 
   function refreshProvider() {
     refreshGoogle();
     const cloud = $('ai-provider').value === 'cloud';
+    const allowed = StillroomCloud.cloudAllowed();
+    $('cloud-toggle').disabled = busy || !StillroomCloud.enabled;
+    $('cloud-toggle').setAttribute('aria-checked', String(allowed));
+    $('cloud-pill').textContent = allowed ? 'On' : 'Off';
     $('ai-google').hidden = !cloud;
+    $('ai-oauth-browser').hidden = !cloud || StillroomCloud.signedIn() || $('oauth-browser').hidden;
     $('ai-controls').hidden = cloud ? !StillroomCloud.signedIn()
       : echoed || deviceState === 'checking' || deviceState === 'unavailable';
+    $('ai-generate').disabled = busy || Boolean(draftRequest) || (cloud && !allowed);
     $('ai-capability').textContent = cloud
       ? !StillroomCloud.enabled ? 'Cloud AI isn’t connected on this site yet.'
-        : StillroomCloud.signedIn() ? 'Cloud editing sends only the text below to Cloudflare Workers AI after you confirm.'
+        : StillroomCloud.signedIn() ? (allowed ? 'Cloud AI is on. Generate sends only the notes below to Cloudflare Workers AI.'
+          : 'Cloud AI is off. Use the switch above the entry to turn it on.')
           : 'Connect Google to use Cloud AI.'
       : echoed ? 'This browser exposes a test model, not a working editor. Try Cloud AI or a writing prompt.'
         : deviceState === 'checking' ? 'Checking browser support…'
@@ -292,12 +309,26 @@
     if (busy) return;
     if (StillroomCloud.signedIn()) {
       draftRequest?.abort();
-      await StillroomCloud.disconnect();
+      const disconnect = StillroomCloud.disconnect();
+      clearSuggestion();
+      refreshContext();
       refreshProvider();
+      await disconnect;
       return;
     }
     if (!(await leave()) || busy) return;
-    run(async () => StillroomCloud.start());
+    run(async () => {
+      try { await StillroomCloud.start(); }
+      catch (error) {
+        $('oauth-browser').dataset.failed = 'yes';
+        if (mode === 'sample' || mode === 'unlocked') assistantStatus(error.message, true);
+        else throw error;
+      }
+    });
+  }
+
+  function updateEntryIndex() {
+    $('entry-index').open = entryListPreference ? entryListPreference === 'open' : !narrow.matches;
   }
 
   function download(name, text, type) {
@@ -315,13 +346,14 @@
     const visible = StillroomThreads.browse(entries, $('filter').value);
     const rows = [];
     let currentMonth;
-    for (const entry of visible) {
+    for (const [i, entry] of visible.entries()) {
       if (entry.date.slice(0, 7) !== currentMonth) {
         currentMonth = entry.date.slice(0, 7);
         rows.push(element('h3', month.format(new Date(`${entry.date}T00:00:00Z`)), 'month'));
       }
       const button = element('button', undefined, 'entry-row');
       button.type = 'button';
+      button.style.setProperty('--row-delay', `${Math.min(i, 6) * 22}ms`);
       button.setAttribute('aria-pressed', String(entry.id === selected));
       const date = element('span', entry.date.slice(-2), 'day');
       date.setAttribute('aria-hidden', 'true');
@@ -554,7 +586,12 @@
   $('filter').addEventListener('input', renderTimeline);
   $('body').addEventListener('input', wordCount);
   $('date').addEventListener('invalid', () => { $('entry-details').open = true; });
-  narrow.addEventListener('change', () => { $('entry-index').open = !narrow.matches; });
+  $('entry-index').querySelector('summary').addEventListener('click', () => {
+    entryListPreference = $('entry-index').open ? 'closed' : 'open';
+    try { sessionStorage.setItem('stillroom.entries-view', entryListPreference); } catch { /* Keep the in-memory preference. */ }
+  });
+  narrow.addEventListener('change', updateEntryIndex);
+  window.addEventListener('focus', refreshProvider);
   let paused = false;
   try { paused = sessionStorage.getItem('stillroom.pause-motion') === 'yes'; } catch { /* Use the in-memory setting. */ }
   function motionSetting() {
@@ -586,8 +623,45 @@
   });
   $('ai-provider').addEventListener('change', () => {
     draftRequest?.abort();
+    clearSuggestion();
     assistantStatus('');
     refreshProvider();
+  });
+  $('cloud-toggle').addEventListener('click', async () => {
+    if (busy || !StillroomCloud.enabled) return;
+    if (StillroomCloud.cloudAllowed()) {
+      StillroomCloud.setAllowed(false);
+      if ($('ai-provider').value === 'cloud') {
+        draftRequest?.abort();
+        clearSuggestion();
+        assistantStatus('Cloud AI is off. No new excerpts will be sent.');
+      }
+      refreshProvider();
+      return;
+    }
+    if (!StillroomCloud.signedIn()) {
+      $('ai-provider').value = 'cloud';
+      $('assistant-panel').open = true;
+      refreshProvider();
+      $('ai-google').focus();
+      return;
+    }
+    if (!StillroomCloud.hasConsent() && !(await approve('Turn on Cloud AI?',
+      'For this Google sign-in, Generate can send the notes in the assistant field to Cloudflare Workers AI. Nothing is sent automatically. You can switch it off anytime.',
+      'Turn on'))) return;
+    if (!StillroomCloud.signedIn()) {
+      refreshProvider();
+      return;
+    }
+    StillroomCloud.setAllowed(true);
+    if ($('ai-provider').value !== 'cloud') {
+      draftRequest?.abort();
+      clearSuggestion();
+    }
+    $('ai-provider').value = 'cloud';
+    $('assistant-panel').open = true;
+    refreshProvider();
+    assistantStatus('Cloud AI is on. Only Generate sends an excerpt.');
   });
   $('assistant-panel').addEventListener('toggle', async () => {
     $('ai-open').setAttribute('aria-expanded', String($('assistant-panel').open));
@@ -618,13 +692,10 @@
     let input;
     try { input = StillroomAssistant.prepare(kind, notes); }
     catch (error) { assistantStatus(error.message, true); return; }
-    if (cloud && !StillroomCloud.signedIn()) {
+    if (cloud && !StillroomCloud.cloudAllowed()) {
       refreshProvider();
       return;
     }
-    if (cloud && !(await approve('Send this excerpt to Cloud AI?',
-      'Only the text in the assistant field will go to Cloudflare Workers AI for editing. Your vault, other entries, and passphrase stay here.',
-      'Send excerpt'))) return;
     if (busy || draftRequest || !$('assistant-panel').open) return;
     const controller = new AbortController();
     draftRequest = controller;
@@ -658,8 +729,8 @@
     } finally {
       if (draftRequest === controller) {
         draftRequest = null;
-        $('ai-generate').disabled = false;
         $('ai-stop').hidden = true;
+        refreshProvider();
       }
     }
   });
@@ -722,11 +793,26 @@
 
   try { stored = localStorage.getItem(storeKey); } catch { /* The sample still works without storage. */ }
   goToVault(false);
+  if (StillroomCloud.cloudAllowed()) $('ai-provider').value = 'cloud';
+  if (StillroomCloud.signedIn() && stored === null) {
+    entries = StillroomThreads.validateEntries(StillroomSample);
+    showJournal('sample');
+  }
   refreshProvider();
   StillroomCloud.finish().then(connected => {
     if (!connected) return;
     $('ai-provider').value = 'cloud';
+    if (stored === null && mode === 'create') {
+      entries = StillroomThreads.validateEntries(StillroomSample);
+      showJournal('sample');
+    }
+    refreshContext();
     refreshProvider();
-    tell('Google connected for Cloud AI. Your local vault still uses its passphrase.');
-  }).catch(error => tell(error.message || 'Google sign-in failed.', true));
+    tell(mode === 'sample' ? 'Google connected. You’re in the sample notebook; create a vault to keep your own entries.'
+      : 'Google connected. Enter your vault passphrase to open your private notebook.');
+  }).catch(error => {
+    $('oauth-browser').dataset.failed = 'yes';
+    refreshProvider();
+    tell(error.message || 'Google sign-in failed.', true);
+  });
 })();

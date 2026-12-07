@@ -7,15 +7,15 @@
   <meta name="theme-color" content="#191620">
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=workers-ai-1">
+  <link rel="stylesheet" href="style.css?v=cloud-switch-1">
   <script defer src="src/threads.js"></script>
   <script defer src="src/vault.js"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
-  <script defer src="src/cloud.js?v=workers-ai-1"></script>
-  <script defer src="src/app.js?v=workers-ai-2"></script>
+  <script defer src="src/cloud.js?v=cloud-switch-1"></script>
+  <script defer src="src/app.js?v=cloud-switch-1"></script>
 </head>
 <body>
   <header class="top">
@@ -25,6 +25,10 @@
   </header>
   <main class="wrap">
     <section class="hero" id="desk-hero" hidden>
+      <svg class="desk-orbit" viewBox="0 0 300 100" fill="none" aria-hidden="true">
+        <path d="M8 79C56 39 199 14 278 22M28 91C93 48 211 30 290 37"/>
+        <circle class="orbit-star" cx="216" cy="29" r="3"/><circle class="orbit-star" cx="66" cy="56" r="2"/><circle class="orbit-star" cx="272" cy="35" r="1.8"/>
+      </svg>
       <div><h1>Your notebook</h1><p id="context"></p></div>
       <button id="write-today" type="button" class="today-card">
         <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5 18.8 13l10.7 3-10.7 2.8L16 29.5 13.2 18.8 2.5 16 13.2 13Z"/><circle cx="16" cy="16" r="9.3"/></svg>
@@ -79,6 +83,7 @@
         </details>
         <div class="cloud-account" aria-label="Optional Google account">
           <button id="gate-google" type="button" class="quiet">Continue with Google</button><p id="google-note" class="fine"></p>
+          <a id="oauth-browser" class="fine" href="https://pihuupadhyay.github.io/stillroom/" target="_blank" rel="noopener noreferrer" hidden>Open Stillroom in a new browser tab</a>
         </div>
         <p class="fine">Your passphrase opens the local vault. Google is optional and never unlocks it. Keep an encrypted backup before clearing site data.</p>
       </div>
@@ -87,10 +92,12 @@
     <section class="journal layout" id="journal" aria-label="Journal" hidden>
       <aside class="timeline">
         <details id="entry-index" open>
-          <summary>Browse entries</summary>
-          <div class="sectionhead"><h2>Entries</h2><button class="quiet" id="new" type="button">+ New entry</button></div>
-          <label for="filter" class="sr-only">Find an entry</label><input id="filter" type="search" placeholder="Find a word or tag…" autocomplete="off">
-          <div id="entries"></div>
+          <summary><span>Browse entries</span><span class="entry-chevron" aria-hidden="true">›</span></summary>
+          <div class="entry-list-body">
+            <div class="sectionhead"><h2 class="sr-only">Entries</h2><button class="quiet" id="new" type="button">+ New entry</button></div>
+            <label for="filter" class="sr-only">Find an entry</label><input id="filter" type="search" placeholder="Find a word or tag…" autocomplete="off">
+            <div id="entries"></div>
+          </div>
         </details>
       </aside>
       <article class="card editor" aria-labelledby="edit-title">
@@ -99,6 +106,7 @@
             <p class="overline" id="entry-meta">ON THE PAGE</p><h2 id="edit-title" class="sr-only">A new entry</h2>
             <div class="editor-actions">
               <button class="quiet ai-entry" id="ai-open" type="button" aria-controls="assistant-panel"><span aria-hidden="true">✦</span> AI edit</button>
+              <button class="quiet cloud-switch" id="cloud-toggle" type="button" role="switch" aria-checked="false" aria-label="Cloud AI"><span class="switch-track" aria-hidden="true"></span> Cloud AI <span id="cloud-pill" class="fine" aria-hidden="true">Off</span></button>
               <details id="vault-tools" hidden><summary>Vault settings</summary><button class="quiet" id="export" type="button">Back up vault</button><button class="quiet" id="setup-recovery" type="button">Set up recovery key</button></details>
             </div>
           </div>
@@ -121,6 +129,7 @@
           <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant <span class="fine">Draft · Edit · Reflect</span></summary>
           <div class="ai-provider-row"><div><label for="ai-provider">AI provider</label><select id="ai-provider"><option value="device">On this device</option><option value="cloud">Cloud AI</option></select></div><button id="ai-google" type="button" class="quiet">Continue with Google</button></div>
           <p class="muted" id="ai-capability" role="status">Checking browser support…</p>
+          <a id="ai-oauth-browser" class="fine" href="https://pihuupadhyay.github.io/stillroom/" target="_blank" rel="noopener noreferrer" hidden>Open Stillroom in a new browser tab</a>
           <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
           <p id="ai-status" class="notice" role="status"></p>
           <div id="ai-controls" hidden>
