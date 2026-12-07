@@ -77,7 +77,7 @@ const StillroomWorkspace = (() => {
       heading(config.name ? `Today, ${config.name}` : 'Today', dateLabel(config.today));
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
-      writing.append(make('p', 'A page for today', 'overline sketch-caption'), make('h2', 'Quick entry'));
+      writing.append(make('h2', 'Quick entry'));
       const moodRow = make('div', '', 'entry-mood');
       const mood = inputWithLabel(moodRow, 'quick-mood', 'Mood', 'select');
       mood.append(new Option('Not set', ''), ...StillroomThreads.moodOptions.map(value => new Option(moodLabel(value), value)));
@@ -86,7 +86,7 @@ const StillroomWorkspace = (() => {
       writing.append(moodRow);
       const field = inputWithLabel(writing, 'quick-memory', 'What happened today?', 'textarea');
       field.maxLength = 12000; field.rows = 3; field.value = quickDraft;
-      field.placeholder = 'A line or two is enough.';
+      field.placeholder = 'Write a thought or a moment you want to keep…';
       const save = button('Save memory', async () => {
         if (await api.quick(field.value, quickMood)) { quickDraft = ''; quickMood = ''; show('today'); api.say('Memory saved.'); }
       }, 'primary');
@@ -98,12 +98,10 @@ const StillroomWorkspace = (() => {
         quickDraft = quickMood = '';
         api.open(null, config.today, text, chosen);
       })));
-      quick.append(writing, document.getElementById('desk-sketch').content.cloneNode(true));
-      root.append(quick);
-      const chat = button('Ask about your memories →', () => api.go('chat'), 'quiet recall-action');
-      root.append(chat);
+      quick.append(writing);
 
-      const grid = make('div', '', 'work-grid');
+      const grid = make('div', '', 'work-grid dashboard-grid');
+      const main = make('div', '', 'work-stack');
       const recent = card('Recent memories');
       listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
       recent.append(row(button('Full timeline', () => api.go('timeline'))));
@@ -129,8 +127,12 @@ const StillroomWorkspace = (() => {
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
         quote.textContent = StillroomAssistant.frames[promptIndex];
       })));
-      side.append(week, prompt);
-      grid.append(recent, side);
+      const chat = card('Journal chat');
+      chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
+        row(button('Open journal chat', () => api.go('chat'))));
+      main.append(quick, recent);
+      side.append(week, prompt, chat);
+      grid.append(main, side);
       root.append(grid);
     }
 
