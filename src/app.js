@@ -6,7 +6,7 @@
   const notice = $('notice'), dialog = $('confirm');
   const fields = ['date', 'mood', 'title', 'body', 'tags', 'people-names'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
-  let profileName = '', gateChoice = 'signup';
+  let profileName = '', gateChoice = 'signup', signupStep = 1;
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
   let confirmation;
@@ -91,6 +91,8 @@
 
   function refreshContext() {
     const active = mode === 'sample' || mode === 'unlocked';
+    document.body.dataset.surface = !active ? 'locked' : StillroomWorkspace.owned.has(view) ? 'workspace' : 'editor';
+    document.body.dataset.view = active ? view : '';
     $('tabs').hidden = !active;
     $('gate').hidden = active;
     $('workspace').hidden = !active || !StillroomWorkspace.owned.has(view);
@@ -111,9 +113,16 @@
   function renderGate() {
     const empty = mode === 'create', signingUp = gateChoice === 'signup';
     const restoring = empty && Boolean($('backup').files.length);
-    $('vault-title').textContent = signingUp ? 'Make it yours' : 'Welcome back';
+    const staged = empty && signingUp && !restoring;
+    const first = staged && signupStep === 1, second = staged && signupStep === 2;
+    $('auth-step-label').textContent = staged ? `STEP ${signupStep} OF 2` : 'ON THIS DEVICE';
+    $('signup-back').hidden = !second;
+    $('auth-choices').hidden = second;
+    $('vault-title').textContent = second ? 'Choose your passcode' : signingUp ? 'Make it yours' : 'Welcome back';
     $('vault-description').textContent = restoring ? 'Enter the notebook username and passcode from your backup.'
-      : signingUp ? (empty ? 'Choose a username and a passcode of at least 12 characters.' : 'This browser already has a notebook. Sign in to keep using it.')
+      : first ? 'Choose a username for your notebook.'
+        : second ? 'Use at least 12 characters. You’ll use this passcode to open your notebook.'
+      : signingUp ? 'This browser already has a notebook. Sign in to keep using it.'
       : empty ? 'There’s no notebook in this browser yet. Sign up or restore a backup.'
         : profileName ? 'Enter your username and passcode to open this notebook.'
           : 'Keep your existing notebook: choose a username and enter the passcode you already use.';
@@ -121,17 +130,22 @@
     const fields = restoring || signingUp === empty;
     $('vault-fields').hidden = !fields;
     $('vault-submit').hidden = !fields;
+    $('username-fields').hidden = second;
+    $('username').disabled = !fields || second;
+    $('password-fields').hidden = first;
+    $('password').disabled = !fields || first;
     $('password').autocomplete = signingUp && !restoring ? 'new-password' : 'current-password';
-    $('repeat').hidden = !signingUp || !empty || restoring;
+    $('repeat').hidden = !second;
     $('repeat-label').hidden = $('repeat').hidden;
-    $('restore').hidden = !empty;
+    $('restore').hidden = !empty || second;
     $('forgot').hidden = (empty && !restoring) || (!empty && signingUp);
-    $('forgot').querySelector('summary').textContent = restoring ? 'Restore with a recovery key' : 'Forgot your passcode?';
+    $('forgot').querySelector('summary').textContent = restoring ? 'Restore with a recovery key' : 'Forgot password?';
+    $('locked-reset').hidden = mode !== 'locked' || signingUp;
     const canRecover = !empty && StillroomVault.hasRecovery(stored);
     $('recover-form').hidden = !canRecover && !restoring;
     $('forgot-note').textContent = canRecover || restoring ? 'Enter the recovery key you saved and choose a new passcode.'
       : 'This notebook doesn’t have a recovery key. A passcode can’t be reset without one.';
-    $('vault-submit').textContent = restoring ? 'Restore backup' : signingUp ? 'Create notebook' : 'Open notebook';
+    $('vault-submit').textContent = restoring ? 'Restore backup' : first ? 'Continue to passcode' : signingUp ? 'Create notebook' : 'Open notebook';
   }
 
   function revealPassword(show) {
@@ -144,6 +158,7 @@
   function goToVault(focus = true) {
     mode = stored === null ? 'create' : 'locked';
     gateChoice = stored === null ? 'signup' : 'signin';
+    signupStep = 1;
     session = null;
     StillroomCloud.attach(null);
     workspace?.reset();
@@ -157,7 +172,10 @@
     $('username').value = profileName;
     $('recover-username').value = profileName;
     $('recover-status').textContent = '';
+    $('erase-token').value = '';
+    $('erase-vault').disabled = true;
     $('forgot').open = false;
+    $('locked-reset').open = false;
     $('restore').open = false;
     revealPassword(false);
     fill(null);
@@ -262,11 +280,14 @@
     if (focusDay) $('calendar-days').querySelector('[aria-pressed="true"]')?.focus();
   }
 
-  function openPage(entry, date = today(), text = '') {
+  function openPage(entry, date = today(), text = '', mood = '') {
     calendarDate = entry?.date ?? date;
     setView('journal');
     fill(entry, date);
-    if (!entry && text) { $('body').value = text; wordCount(); }
+    if (!entry) {
+      if (text) { $('body').value = text; wordCount(); }
+      if (mood) $('mood').value = mood;
+    }
     $(entry || text ? 'body' : 'title').focus();
   }
 
@@ -453,11 +474,22 @@
   for (const button of document.querySelectorAll('[data-auth]')) button.addEventListener('click', () => {
     if (busy) return;
     gateChoice = button.dataset.auth;
+    signupStep = 1;
+    $('backup').value = '';
     $('password').value = '';
     $('repeat').value = '';
     revealPassword(false);
     tell();
     renderGate();
+  });
+  $('signup-back').addEventListener('click', () => {
+    if (busy) return;
+    signupStep = 1;
+    $('password').value = $('repeat').value = '';
+    revealPassword(false);
+    tell();
+    renderGate();
+    $('username').focus();
   });
 
   async function enterVault(opened, name, rewrite) {
@@ -477,6 +509,14 @@
     if ($('vault-fields').hidden) return;
     run(async () => {
       const name = StillroomVault.username($('username').value);
+      if (mode === 'create' && gateChoice === 'signup' && signupStep === 1 && !$('backup').files.length) {
+        $('username').value = name;
+        signupStep = 2;
+        tell();
+        renderGate();
+        $('password').focus();
+        return;
+      }
       const pass = $('password').value;
       if (mode === 'locked') {
         if (profileName && profileName !== name) throw new Error('That username does not match this notebook.');
@@ -801,13 +841,13 @@
     if (mode === 'unlocked') persist(await StillroomVault.seal(session, validated));
     entries = validated;
   }
-  async function saveQuick(text) {
+  async function saveQuick(text, mood) {
     if (!['unlocked', 'sample'].includes(mode) || !text.trim() || busy) return false;
     let saved = false;
     await run(async () => {
       const item = StillroomThreads.validateEntry({
         id: entryId(), date: today(), title: StillroomNotebook.quickTitle(text), body: text,
-        tags: [], mood: ''
+        tags: [], mood
       });
       await replaceEntries([...entries, item]);
       calendarDate = item.date;
@@ -895,10 +935,8 @@
     download(`stillroom-text-${today()}.json`, text, 'application/json');
     tell('Readable export downloaded. Unsaved drafts are not included.');
   }
-  async function resetVault(input) {
-    if (mode !== 'unlocked' || input.trim().toLowerCase() !== profileName || busy ||
-        !(await approve('Reset this vault?', 'This permanently removes the encrypted notebook from this browser. Verify your backup first.', 'Reset vault'))) return;
-    run(async () => {
+  async function eraseNotebook() {
+    await run(async () => {
       if (localStorage.getItem(storeKey) !== stored) throw new Error('The vault changed in another tab. Reload before resetting it.');
       localStorage.removeItem(storeKey);
       stored = null;
@@ -906,6 +944,23 @@
       goToVault(false);
       tell('The vault was removed from this browser.');
     });
+    $('erase-vault').disabled = mode !== 'locked' || $('erase-token').value !== 'ERASE';
+  }
+  $('erase-token').addEventListener('input', () => { $('erase-vault').disabled = $('erase-token').value !== 'ERASE'; });
+  $('locked-backup').addEventListener('click', () => {
+    if (mode !== 'locked' || !stored || busy) return;
+    download(`stillroom-locked-${today()}.json`, stored, 'application/json');
+    tell('Encrypted copy downloaded. You’ll still need its passcode or recovery key to open it.');
+  });
+  $('erase-vault').addEventListener('click', async () => {
+    if (mode !== 'locked' || !stored || busy || $('erase-token').value !== 'ERASE') return;
+    if (!(await approve('Erase this notebook?', 'This permanently removes the encrypted entries on this device. Downloaded backups stay intact.', 'Erase notebook'))) return;
+    if (!busy && mode === 'locked' && $('erase-token').value === 'ERASE') await eraseNotebook();
+  });
+  async function resetVault(input) {
+    if (mode !== 'unlocked' || input.trim().toLowerCase() !== profileName || busy ||
+        !(await approve('Reset this vault?', 'This permanently removes the encrypted notebook from this browser. Verify your backup first.', 'Reset vault'))) return;
+    await eraseNotebook();
   }
   workspace = StillroomWorkspace.create($('workspace'), {
     state: () => ({ entries, today: today(), name: preferences.displayName || (mode === 'unlocked' ? profileName : ''),
@@ -914,8 +969,8 @@
     say: message => tell(message),
     fail: message => tell(message, true),
     go: navigateView,
-    open: async (entry, date, text) => {
-      if (!busy && await leave() && !busy) openPage(entry, date, text);
+    open: async (entry, date, text, mood) => {
+      if (!busy && await leave() && !busy) openPage(entry, date, text, mood);
     },
     calendar: key => { if (!busy) { calendarDate = key; setView('calendar'); } },
     quick: saveQuick, saveSettings, notifications: enableNotifications,

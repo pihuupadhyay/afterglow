@@ -17,10 +17,11 @@ const StillroomWorkspace = (() => {
     return clean.length > limit ? `${clean.slice(0, limit).trim()}…` : clean;
   };
   const number = new Intl.NumberFormat();
+  const moodLabel = value => value[0].toUpperCase() + value.slice(1);
   const count = (n, word) => `${number.format(n)} ${word}${n === 1 ? '' : 's'}`;
 
   function create(root, api) {
-    let quickDraft = '', messages = [], days = 7, promptIndex = 0, ambient, cloudSync;
+    let quickDraft = '', quickMood = '', messages = [], days = 7, promptIndex = 0, ambient, cloudSync;
     const button = (text, run, cls = 'quiet') => {
       const b = make('button', text, cls);
       b.type = 'button';
@@ -65,7 +66,7 @@ const StillroomWorkspace = (() => {
         const when = make('time', dateLabel(entry.date));
         when.dateTime = entry.date;
         item.append(when, openEntry(entry), make('p', excerpt(entry.body), 'muted'));
-        if (entry.mood || entry.tags.length) item.append(make('p', [entry.mood, ...entry.tags.map(tag => `#${tag}`)].filter(Boolean).join(' · '), 'fine'));
+        if (entry.mood || entry.tags.length) item.append(make('p', [entry.mood && moodLabel(entry.mood), ...entry.tags.map(tag => `#${tag}`)].filter(Boolean).join(' · '), 'fine'));
         container.append(item);
       }
     }
@@ -74,15 +75,25 @@ const StillroomWorkspace = (() => {
       const config = api.state();
       heading(config.name ? `Today, ${config.name}` : 'Today', dateLabel(config.today));
       const quick = card('Quick entry', 'quick-card');
+      const moodRow = make('div', '', 'entry-mood');
+      const mood = inputWithLabel(moodRow, 'quick-mood', 'Mood', 'select');
+      mood.append(new Option('Not set', ''), ...StillroomThreads.moodOptions.map(value => new Option(moodLabel(value), value)));
+      mood.value = quickMood;
+      mood.addEventListener('change', () => { quickMood = mood.value; });
+      quick.append(moodRow);
       const field = inputWithLabel(quick, 'quick-memory', 'What happened today?', 'textarea');
       field.maxLength = 12000; field.rows = 3; field.value = quickDraft;
       const save = button('Save memory', async () => {
-        if (await api.quick(field.value)) { quickDraft = ''; show('today'); api.say('Memory saved.'); }
+        if (await api.quick(field.value, quickMood)) { quickDraft = ''; quickMood = ''; show('today'); api.say('Memory saved.'); }
       }, 'primary');
       const update = () => { quickDraft = field.value; save.disabled = !quickDraft.trim(); };
       field.addEventListener('input', update);
       update();
-      quick.append(row(save, button('Write an entry', () => { const text = quickDraft; quickDraft = ''; api.open(null, config.today, text); })));
+      quick.append(row(save, button('Write an entry', () => {
+        const text = quickDraft, chosen = quickMood;
+        quickDraft = quickMood = '';
+        api.open(null, config.today, text, chosen);
+      })));
       root.append(quick);
       const chat = button('Ask about your memories →', () => api.go('chat'), 'quiet recall-action');
       root.append(chat);
@@ -121,8 +132,12 @@ const StillroomWorkspace = (() => {
       const { entries } = api.state();
       heading('Timeline', `${number.format(entries.length)} saved ${entries.length === 1 ? 'entry' : 'entries'}, newest first.`);
       const memories = card('');
-      listEntries(memories, StillroomThreads.browse(entries), 'Your timeline is waiting. Start with one small moment.', true);
-      if (!entries.length) memories.append(row(button('Write an entry', () => api.open(null), 'primary')));
+      if (entries.length) listEntries(memories, StillroomThreads.browse(entries), '', true);
+      else {
+        memories.classList.add('work-empty');
+        memories.append(make('h2', 'Your timeline is waiting'), make('p', 'Start with one small moment.', 'muted'),
+          row(button('Write an entry', () => api.open(null), 'primary')));
+      }
       root.append(memories);
     }
 
@@ -173,7 +188,7 @@ const StillroomWorkspace = (() => {
       }
       const breakdown = make('div', '', 'work-grid thirds');
       for (const [title, values, empty] of [
-        ['Mood distribution', [...a.moodCounts], 'No moods logged.'],
+        ['Mood distribution', StillroomThreads.moodOptions.map(mood => [moodLabel(mood), a.moodCounts.get(mood) ?? 0]), 'No moods logged.'],
         ['Top themes', a.tags.slice(0, 7), 'No tags yet.'],
         ['People you write about', a.people.slice(0, 7).map(person => [person.name, person.entries.length]), 'No names found.'],
       ]) {
@@ -181,9 +196,20 @@ const StillroomWorkspace = (() => {
         if (!values.length) part.append(make('p', empty, 'muted'));
         else {
           const list = make('ul', '', 'metric-list');
+          const max = Math.max(1, ...values.map(([, amount]) => amount));
           values.forEach(([name, amount]) => {
             const li = make('li');
-            li.append(make('span', name), make('strong', number.format(amount)));
+            li.append(make('span', name));
+            if (title === 'Mood distribution') {
+              li.classList.add('mood-distribution-line');
+              const bar = make('span', '', 'mood-meter');
+              bar.setAttribute('aria-hidden', 'true');
+              const value = make('i', '', `mood-fill mood-${name.toLowerCase()}`);
+              value.style.width = `${amount / max * 100}%`;
+              bar.append(value);
+              li.append(bar);
+            }
+            li.append(make('strong', number.format(amount)));
             list.append(li);
           });
           part.append(list);
@@ -218,17 +244,27 @@ const StillroomWorkspace = (() => {
       const panel = card('');
       const field = inputWithLabel(panel, 'workspace-search', 'Search your notebook');
       field.type = 'search'; field.maxLength = 120; field.placeholder = 'e.g. kitchen, rain, Mom';
+      const filters = make('div', '', 'search-filters');
+      const mood = inputWithLabel(filters.appendChild(make('div')), 'search-mood', 'Mood', 'select');
+      const tag = inputWithLabel(filters.appendChild(make('div')), 'search-tag', 'Tag', 'select');
+      mood.append(new Option('Any mood', ''), ...StillroomThreads.moodOptions.map(value => new Option(moodLabel(value), value)));
+      const tags = [...new Set(api.state().entries.flatMap(entry => entry.tags))].sort((a, b) => a.localeCompare(b));
+      tag.append(new Option('Any tag', ''), ...tags.map(value => new Option(value, value)));
       const output = make('div', '', 'search-output');
       const status = make('p', '', 'fine'); status.setAttribute('role', 'status');
-      panel.append(status, output);
+      panel.append(filters, status, output);
       function draw() {
         const query = field.value.trim();
-        const matches = query ? StillroomThreads.browse(api.state().entries, query) : [];
+        const filtering = query || mood.value || tag.value;
+        const matches = filtering ? StillroomThreads.browse(api.state().entries, query).filter(entry =>
+          (!mood.value || entry.mood === mood.value) && (!tag.value || entry.tags.includes(tag.value))) : [];
         output.replaceChildren();
-        status.textContent = query ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : '';
-        listEntries(output, matches, query ? 'Nothing matches. Try fewer words.' : 'Enter a word to start.');
+        status.textContent = filtering ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : '';
+        listEntries(output, matches, filtering ? 'Nothing matches. Try fewer words or clear a filter.' : 'Enter a word or choose a filter.');
       }
       field.addEventListener('input', draw);
+      mood.addEventListener('change', draw);
+      tag.addEventListener('change', draw);
       draw(); root.append(panel);
     }
 
@@ -405,7 +441,7 @@ const StillroomWorkspace = (() => {
       views[view]?.();
       if (view === 'search') root.querySelector('#workspace-search')?.focus();
     }
-    function reset() { close(); quickDraft = ''; messages = []; days = 7; promptIndex = 0; }
+    function reset() { close(); quickDraft = quickMood = ''; messages = []; days = 7; promptIndex = 0; }
     return { show, close, reset, stopRecording: () => ambient?.stop(), hasDraft: () => Boolean(quickDraft.trim()), syncCloud: () => cloudSync?.() };
   }
   return { owned, create };

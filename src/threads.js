@@ -1,7 +1,10 @@
 'use strict';
 
 const StillroomThreads = (() => {
-  const moods = new Set(['', 'quiet', 'bright', 'tender', 'heavy', 'restless']);
+  const moodOptions = Object.freeze(['great', 'good', 'meh', 'bad', 'awful']);
+  const moods = new Set(['', ...moodOptions]);
+  const legacyMoods = new Map([['bright', 'great'], ['tender', 'good'], ['quiet', 'meh'], ['restless', 'bad'], ['heavy', 'awful']]);
+  const normalizeMood = value => legacyMoods.get(value) ?? value;
   const stop = new Set('about after again also along another around away back because before being both could down each entry even every first from have here into journal just like little made make many more most much myself need never next note notes only other over page pages really same should some something still than that their them then there these they thing think this those through time today together under until very want were what when where which while will with without work would your'.split(' '));
   const fold = text => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
   const tokens = text => fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -30,13 +33,14 @@ const StillroomThreads = (() => {
         new Date(date).toISOString().slice(0, 10) !== date) throw new Error('Choose a valid date between 1900 and 2099.');
     if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 100) throw new Error('Give the entry a title of 1–100 characters.');
     if (typeof data.body !== 'string' || !data.body.trim() || data.body.length > 12000) throw new Error('Write between 1 and 12,000 characters.');
-    if (!moods.has(data.mood)) throw new Error('Choose a listed mood.');
+    const mood = normalizeMood(data.mood);
+    if (!moods.has(mood)) throw new Error('Choose a listed mood.');
     if (!Array.isArray(data.tags) || data.tags.some(tag => typeof tag !== 'string' || tag.includes(','))) throw new Error('Invalid tags.');
     if (data.people !== undefined && (!Array.isArray(data.people) || data.people.some(name => typeof name !== 'string' || name.includes(',')))) {
       throw new Error('Invalid list of people.');
     }
     const people = readPeople(data.people?.join(',') ?? '');
-    return { id: data.id, date, title: data.title.trim(), body: data.body.trim(), mood: data.mood, tags: readTags(data.tags.join(',')),
+    return { id: data.id, date, title: data.title.trim(), body: data.body.trim(), mood, tags: readTags(data.tags.join(',')),
       ...(people.length ? { people } : {}) };
   }
 
@@ -97,7 +101,7 @@ const StillroomThreads = (() => {
       .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
     return { related, topics };
   }
-  return { tokens, readTags, readPeople, validateEntry, validateEntries, browse, build };
+  return { tokens, readTags, readPeople, validateEntry, validateEntries, browse, build, moodOptions, normalizeMood };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomThreads;

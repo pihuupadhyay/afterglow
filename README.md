@@ -4,9 +4,9 @@ A local journal for the things you want to remember. [Open the live demo](https:
 
 ![Stillroom’s timeline and writing page](docs/journal.png)
 
-[Today](docs/today.png) · [Insights](docs/insights.png) · [Settings](docs/settings.png) · [Day theme](docs/day.png) · [Mobile journal](docs/phone.png)
+[Today](docs/today.png) · [Mood picker](docs/entry-mood.png) · [Sign-up](docs/signup-passcode.png) · [Settings](docs/settings.png) · [Day theme](docs/day.png)
 
-Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook with a username and passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
+Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
 ## Run it
 
@@ -14,18 +14,18 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 ## What it does
 
-- Write, edit, search, and delete entries on a date-based timeline. Add your own mood and tags.
+- Write, edit, search, and delete entries on a date-based timeline. Pick an optional mood above any entry: Great, Good, Meh, Bad, or Awful. Older mood labels are mapped to the corresponding point on the five-level scale.
 - Start on **Today** for a quick memory, recent entries, a seven-day calendar strip, and a writing prompt.
 - Review streaks, word counts, and self-rated moods under **Insights**; find suggested or manually tagged names under **People**.
 - Use **Search** for exact words, or **Journal chat** to retrieve linked passages by name, topic, or date. Both stay on your device.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.
-- The editor keeps date, mood, and tags under **Entry details**. Collapse **Browse entries** to give the writing surface the whole workspace; reopen it using the notebook icon.
+- The editor keeps optional date, tags, and people under **Add to entry**. Collapse **Browse entries** for a full-width writing surface.
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
-- Sign in locally with your username and passcode. Turn on a recovery key under **Vault settings** so you can reset that passcode later, and back up the encrypted journal independently.
+- Sign in locally with your username and passcode. Use a recovery key to reset a forgotten passcode, or choose **Forgot password? → Start over instead** to erase the local vault and create a new one. Download an encrypted copy first if you might recover the old passcode later.
 - **Settings** includes a local display name, System/Day/Night appearance, vault lock and reset, readable JSON export or clipboard copy, in-app writing reminders, and a consent-gated ambient recorder.
 - Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). Try it in the sample without signing in, using fictional excerpts (700 characters, 20 shared requests per day). Private notebooks have their own limits. The **Cloud AI** switch is off until you opt in.
-- The **Day/Night** switch remembers your theme. The SVG window changes from moon to sun, and a layered starfield drifts behind gentle page entrances. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
+- The **Day/Night** switch remembers your theme. The SVG window changes from moon to sun and the workspace has a quiet navigation rail on desktop. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works
 

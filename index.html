@@ -8,35 +8,20 @@
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=workspace-1"></script>
-  <link rel="stylesheet" href="style.css?v=workspace-1">
-  <script defer src="src/threads.js?v=workspace-1"></script>
+  <link rel="stylesheet" href="style.css?v=quiet-1">
+  <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
   <script defer src="src/cloud.js?v=daylight-1"></script>
-  <script defer src="src/notebook.js?v=workspace-1"></script>
+  <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/workspace.js?v=workspace-1"></script>
-  <script defer src="src/app.js?v=workspace-1"></script>
+  <script defer src="src/workspace.js?v=quiet-1"></script>
+  <script defer src="src/app.js?v=quiet-1"></script>
 </head>
 <body>
-  <div class="starfield" aria-hidden="true">
-    <div class="stars stars-near"></div><div class="stars stars-far"></div>
-    <svg class="constellation" viewBox="0 0 1000 670" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <defs><g id="star-shape">
-        <circle r="10" fill="none" stroke="currentColor" stroke-width=".5" opacity=".32"/>
-        <path d="M0-12 1.4-2.4 10 0 1.4 2.4 0 12-1.4 2.4-10 0-1.4-2.4Z" fill="currentColor"/>
-        <path d="m-5-5 10 10M5-5l-10 10" stroke="currentColor" stroke-width=".55" opacity=".68"/>
-        <circle r="1.3" fill="var(--star-core)"/>
-      </g></defs>
-      <use href="#star-shape" x="42" y="146" class="starlight"/><use href="#star-shape" x="142" y="586" class="starlight"/>
-      <use href="#star-shape" x="449" y="51" class="starlight"/><use href="#star-shape" x="709" y="89" class="starlight"/>
-      <use href="#star-shape" x="936" y="152" class="starlight"/><use href="#star-shape" x="917" y="566" class="starlight"/>
-      <use href="#star-shape" x="516" y="609" class="starlight"/><use href="#star-shape" x="336" y="385" class="starlight"/>
-    </svg>
-  </div>
   <header class="top">
     <a class="brand" href="./index.html"><span class="seal" aria-hidden="true">✦</span> Stillroom</a>
     <nav id="tabs" aria-label="Journal views" hidden>
@@ -95,24 +80,27 @@
         </svg>
         <p class="welcome-title">Some things are worth keeping.</p><p>A quiet place to write and remember.</p>
       </div>
-      <div class="card auth">
-        <p class="overline">ON THIS DEVICE</p><h1 id="vault-title">Sign in</h1><p id="vault-description" class="muted"></p>
-        <div class="auth-choices" aria-label="Notebook account">
+      <div class="auth">
+        <div class="auth-step"><p id="auth-step-label" class="overline">ON THIS DEVICE</p><button type="button" id="signup-back" class="quiet text-action" hidden>Back</button></div>
+        <h1 id="vault-title">Sign in</h1><p id="vault-description" class="muted"></p>
+        <div class="auth-choices" id="auth-choices" aria-label="Notebook account">
           <button type="button" class="quiet" data-auth="signin" aria-pressed="false">Sign in</button>
           <button type="button" class="quiet" data-auth="signup" aria-pressed="true">Sign up</button>
         </div>
         <form id="vault-form">
           <div id="vault-fields">
-            <label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
-            <label for="password">Passcode</label><div class="password-row"><input id="password" type="password" maxlength="256" required autocomplete="current-password"><button id="reveal" type="button" class="quiet" aria-controls="password repeat" aria-pressed="false">Show</button></div>
-            <label for="repeat" id="repeat-label" hidden>Confirm passcode</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
+            <div id="username-fields"><label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required></div>
+            <div id="password-fields">
+              <label for="password">Passcode</label><div class="password-row"><input id="password" type="password" maxlength="256" required autocomplete="current-password"><button id="reveal" type="button" class="quiet" aria-controls="password repeat" aria-pressed="false">Show</button></div>
+              <label for="repeat" id="repeat-label" hidden>Confirm passcode</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
+            </div>
           </div>
-          <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a Stillroom backup</label><input id="backup" type="file" accept=".json,application/json"></details>
           <p id="auth-status" role="status" class="notice"></p>
           <div class="actions"><button id="vault-submit" class="primary">Open notebook</button><button id="return" type="button" class="quiet">Explore sample</button></div>
+          <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a Stillroom backup</label><input id="backup" type="file" accept=".json,application/json"></details>
         </form>
         <details id="forgot" hidden>
-          <summary>Forgot your passcode?</summary>
+          <summary>Forgot password?</summary>
           <p id="forgot-note" class="fine"></p>
           <form id="recover-form" hidden>
             <label for="recover-code">Recovery key</label><input id="recover-code" type="password" required maxlength="64" autocomplete="off">
@@ -122,6 +110,13 @@
             <button class="primary" type="submit">Reset passcode</button>
             <p id="recover-status" class="notice" role="status"></p>
           </form>
+          <details id="locked-reset" class="locked-reset" hidden>
+            <summary class="danger">Start over instead</summary>
+            <p class="muted">No recovery key? You can erase the notebook on this device and start over. This does not unlock or recover old entries.</p>
+            <button class="quiet text-action" type="button" id="locked-backup">Download encrypted copy first</button>
+            <label for="erase-token">Type ERASE to continue</label><input id="erase-token" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button class="quiet danger" type="button" id="erase-vault" disabled>Erase everything and start again</button>
+          </details>
         </details>
         <p class="fine">Your notebook lives in this browser. Keep an encrypted backup before clearing site data.</p>
       </div>
@@ -152,14 +147,16 @@
               <details id="vault-tools" hidden><summary>Vault settings</summary><button class="quiet" id="export" type="button">Back up vault</button><button class="quiet" id="setup-recovery" type="button">Set up recovery key</button></details>
             </div>
           </div>
+          <div class="entry-mood">
+            <label for="mood">Mood</label><select id="mood"><option value="">Not set</option><option value="great">Great</option><option value="good">Good</option><option value="meh">Meh</option><option value="bad">Bad</option><option value="awful">Awful</option></select>
+          </div>
           <label for="title" class="sr-only">Entry title</label><input class="title-field" id="title" maxlength="100" placeholder="Give this moment a title…" required>
           <label for="body" class="sr-only">Entry text</label><textarea id="body" maxlength="12000" rows="8" placeholder="What’s still with you from today?" required></textarea>
           <div class="page-tools">
             <details id="entry-details">
-              <summary>Entry details</summary>
+              <summary>Add to entry</summary>
               <div class="entry-info">
                 <div><label for="date">Date</label><input id="date" type="date" min="1900-01-01" max="2099-12-31" required></div>
-                <div><label for="mood">How it felt</label><select id="mood"><option value="">Not set</option><option value="quiet">Quiet</option><option value="bright">Bright</option><option value="tender">Tender</option><option value="heavy">Heavy</option><option value="restless">Restless</option></select></div>
               </div>
               <label for="tags">Tags <span class="fine">(comma separated)</span></label><input id="tags" maxlength="250" placeholder="e.g. family, kitchen, rain">
               <label for="people-names">People <span class="fine">(comma separated)</span></label><input id="people-names" maxlength="574" placeholder="e.g. Mom, Nisha" autocomplete="off">

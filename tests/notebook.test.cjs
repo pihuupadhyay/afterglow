@@ -21,8 +21,21 @@ test('insights treat calendar days independently from entry count, and do not in
   assert.equal(result.average, 4);
   assert.deepEqual(result.trend.map(p => [p.date, p.score, p.count]), [['2026-11-19', 3, 1], ['2026-11-20', 4.5, 2]]);
   assert.deepEqual(result.tags, [['family', 2], ['plants', 1]]);
+  assert.equal(result.moodCounts.get('meh'), 1);
+  assert.equal(result.moodCounts.get('good'), 1);
+  assert.equal(result.moodCounts.get('great'), 1);
   assert.equal(notebook.insights([], '2026-11-21', 90).average, null);
   assert.equal(notebook.insights([make('early', '1900-01-01', 'First')], '1900-01-01', 7).streak, 1);
+});
+
+test('legacy moods map to the five current labels without changing the entry text', () => {
+  for (const [old, next] of [['bright', 'great'], ['tender', 'good'], ['quiet', 'meh'], ['restless', 'bad'], ['heavy', 'awful']]) {
+    const result = StillroomThreads.validateEntry({ ...rows[0], mood: old });
+    assert.equal(result.mood, next);
+    assert.equal(result.body, rows[0].body);
+  }
+  assert.deepEqual(StillroomThreads.moodOptions, ['great', 'good', 'meh', 'bad', 'awful']);
+  assert.throws(() => StillroomThreads.validateEntry({ ...rows[0], mood: 'excellent' }), /listed mood/);
 });
 
 test('people and journal chat use named entries and local date and topic matching', () => {

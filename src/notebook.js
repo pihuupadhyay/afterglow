@@ -1,7 +1,7 @@
 'use strict';
 
 const StillroomNotebook = (() => {
-  const moodScale = { heavy: 1, restless: 2, quiet: 3, tender: 4, bright: 5 };
+  const moodScale = { awful: 1, bad: 2, meh: 3, good: 4, great: 5 };
   const normalize = text => StillroomThreads.tokens(text).join(' ');
   const ignoredNames = new Set('Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Christmas Easter Home Work'.split(' '));
   const stop = new Set('about after again and before can did does entry entries happened have how journal look me memory memories my of recall remember show the this today tomorrow want was were what when where who with would you yesterday'.split(' '));
@@ -45,16 +45,17 @@ const StillroomNotebook = (() => {
     let moodSum = 0, moodCount = 0;
     for (const entry of range) {
       for (const tag of entry.tags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
-      if (!Object.hasOwn(moodScale, entry.mood)) continue;
-      const score = moodScale[entry.mood];
-      moodCounts.set(entry.mood, (moodCounts.get(entry.mood) ?? 0) + 1);
+      const mood = StillroomThreads.normalizeMood(entry.mood);
+      if (!Object.hasOwn(moodScale, mood)) continue;
+      const score = moodScale[mood];
+      moodCounts.set(mood, (moodCounts.get(mood) ?? 0) + 1);
       if (!dayMoods.has(entry.date)) dayMoods.set(entry.date, { sum: 0, count: 0 });
       dayMoods.get(entry.date).sum += score;
       dayMoods.get(entry.date).count++;
     }
-    for (const entry of entries) if (Object.hasOwn(moodScale, entry.mood)) {
-      moodSum += moodScale[entry.mood];
-      moodCount++;
+    for (const entry of entries) {
+      const mood = StillroomThreads.normalizeMood(entry.mood);
+      if (Object.hasOwn(moodScale, mood)) { moodSum += moodScale[mood]; moodCount++; }
     }
     const trend = [...dayMoods].sort(([a], [b]) => a.localeCompare(b)).map(([date, row]) => ({
       date, score: row.sum / row.count, count: row.count
