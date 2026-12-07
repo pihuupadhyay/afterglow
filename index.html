@@ -15,7 +15,7 @@
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
   <script defer src="src/cloud.js?v=notebook-login-1"></script>
-  <script defer src="src/app.js?v=notebook-login-1"></script>
+  <script defer src="src/app.js?v=notebook-login-2"></script>
 </head>
 <body>
   <div class="starfield" aria-hidden="true"><div class="stars stars-near"></div><div class="stars stars-far"></div></div>
@@ -68,6 +68,7 @@
           <button type="button" class="quiet" data-auth="signin" aria-pressed="false">Sign in</button>
           <button type="button" class="quiet" data-auth="signup" aria-pressed="true">Sign up</button>
         </div>
+        <p id="auth-cloud-hint" class="fine" hidden>Open a private notebook to use Cloud AI. Nothing is sent when you sign in.</p>
         <form id="vault-form">
           <div id="vault-fields">
             <label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
@@ -137,6 +138,9 @@
           <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant <span class="fine">Draft · Edit · Reflect</span></summary>
           <div class="ai-provider-row"><div><label for="ai-provider">AI provider</label><select id="ai-provider"><option value="device">On this device</option><option value="cloud">Cloud AI</option></select></div></div>
           <p class="muted" id="ai-capability" role="status">Checking browser support…</p>
+          <div class="actions" id="ai-access" hidden>
+            <button id="ai-cloud-action" type="button" class="primary">Sign in to use Cloud AI</button>
+          </div>
           <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
           <p id="ai-status" class="notice" role="status"></p>
           <div id="ai-controls" hidden>

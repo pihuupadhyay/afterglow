@@ -20,7 +20,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in locally with your username and passcode. Turn on a recovery key under **Vault settings** so you can reset that passcode later, and back up the encrypted journal independently.
-- Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). Turn the **Cloud AI** switch on once per unlocked notebook; switch it off anytime.
+- Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). From the sample, **Sign in to use Cloud AI** takes you to your private notebook and reopens the assistant after you unlock it. Turn the **Cloud AI** switch on once per unlock; switch it off anytime.
 - The sign-in illustration is drawn in SVG. Staged page entrances and the drifting starfield use CSS-only motion. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works

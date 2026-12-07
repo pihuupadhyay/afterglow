@@ -7,6 +7,7 @@
   const fields = ['date', 'mood', 'title', 'body', 'tags'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
   let profileName = '', gateChoice = 'signup';
+  let resumeCloud = false;
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
   let confirmation;
@@ -115,6 +116,7 @@
         : profileName ? 'Enter your username and passcode to open this notebook.'
           : 'Keep your existing notebook: choose a username and enter the passcode you already use.';
     for (const button of document.querySelectorAll('[data-auth]')) button.setAttribute('aria-pressed', String(button.dataset.auth === gateChoice));
+    $('auth-cloud-hint').hidden = !resumeCloud;
     const fields = restoring || signingUp === empty;
     $('vault-fields').hidden = !fields;
     $('vault-submit').hidden = !fields;
@@ -292,12 +294,16 @@
     $('cloud-pill').textContent = allowed ? 'On' : 'Off';
     $('ai-controls').hidden = cloud ? !StillroomCloud.available()
       : echoed || deviceState === 'checking' || deviceState === 'unavailable';
+    $('ai-access').hidden = !cloud || !StillroomCloud.enabled || allowed;
+    $('ai-cloud-action').disabled = busy;
+    $('ai-cloud-action').textContent = mode === 'sample' ? (stored ? 'Sign in to use Cloud AI' : 'Sign up to use Cloud AI')
+      : 'Turn on Cloud AI';
     $('ai-generate').disabled = busy || Boolean(draftRequest) || (cloud && !allowed);
     $('ai-capability').textContent = cloud
       ? !StillroomCloud.enabled ? 'Cloud AI isn’t connected on this site yet.'
         : StillroomCloud.available() ? (allowed ? 'Cloud AI is on. Generate sends only the notes below to Cloudflare Workers AI.'
           : 'Cloud AI is off. Use the switch above the entry to turn it on.')
-          : 'Sign in to your private notebook to use Cloud AI. The sample works without a cloud account.'
+          : 'Cloud AI is available in your private notebook, not in the sample.'
       : echoed ? 'This browser exposes a test model, not a working editor. Try Cloud AI or a writing prompt.'
         : deviceState === 'checking' ? 'Checking browser support…'
           : deviceState === 'unavailable' ? 'On-device AI isn’t available here. The writing prompts still work.'
@@ -412,6 +418,7 @@
   $('vault-control').addEventListener('click', async () => { if (!busy && await leave() && !busy) goToVault(); });
   $('return').addEventListener('click', () => {
     if (busy) return;
+    resumeCloud = false;
     entries = StillroomThreads.validateEntries(StillroomSample);
     showJournal('sample');
     $('vault-control').focus();
@@ -437,7 +444,14 @@
     entries = next;
     session = opened.session;
     showJournal('unlocked');
-    $('title').focus();
+    if (resumeCloud) {
+      resumeCloud = false;
+      $('ai-task').value = 'polish';
+      $('ai-provider').value = 'cloud';
+      $('assistant-panel').open = true;
+      refreshProvider();
+      $('assistant-panel').querySelector('summary').focus();
+    } else $('title').focus();
   }
   $('vault-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -635,7 +649,7 @@
       $('ai-provider').value = 'cloud';
       $('assistant-panel').open = true;
       refreshProvider();
-      $('assistant-panel').querySelector('summary').focus();
+      $('ai-cloud-action').focus();
       return;
     }
     if (!StillroomCloud.hasConsent() && !(await approve('Turn on Cloud AI?',
@@ -654,6 +668,16 @@
     $('assistant-panel').open = true;
     refreshProvider();
     assistantStatus('Cloud AI is on. Only Generate sends an excerpt.');
+  });
+  $('ai-cloud-action').addEventListener('click', async () => {
+    if (busy || !StillroomCloud.enabled) return;
+    if (mode !== 'sample') {
+      $('cloud-toggle').click();
+      return;
+    }
+    if (!(await leave()) || busy) return;
+    resumeCloud = true;
+    goToVault();
   });
   $('assistant-panel').addEventListener('toggle', async () => {
     $('ai-open').setAttribute('aria-expanded', String($('assistant-panel').open));
