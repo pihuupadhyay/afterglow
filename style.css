@@ -12,7 +12,25 @@
   --serif: Georgia, "Times New Roman", serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--night); color: var(--paper); }
+body { margin: 0; background: var(--night); color: var(--paper); isolation: isolate; }
+.starfield { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.stars { position: absolute; inset: -32px; background-repeat: repeat; }
+.stars-near {
+  opacity: .47;
+  background-size: 270px 260px;
+  background-image: radial-gradient(circle at 15% 19%, #f8c7b2 1px, transparent 2px),
+    radial-gradient(circle at 61% 63%, #d4b9e7 1px, transparent 2px),
+    radial-gradient(circle at 84% 34%, #a589bf .5px, transparent 1.5px);
+  animation: stars-drift 25s ease-in-out infinite alternate;
+}
+.stars-far {
+  opacity: .22;
+  background-size: 185px 170px;
+  background-image: radial-gradient(circle at 8% 75%, #ffd1b7 .7px, transparent 1.7px),
+    radial-gradient(circle at 55% 17%, #dbbaff 1px, transparent 2px),
+    radial-gradient(circle at 75% 44%, #f0bbc9 .6px, transparent 1.6px);
+  animation: stars-drift 39s ease-in-out infinite alternate-reverse;
+}
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; }
 [hidden] { display: none !important; }
@@ -92,10 +110,18 @@ h3 { font-size: 1.12rem; }
 .card { min-width: 0; border: 1px solid var(--rule); border-radius: 11px 11px 4px 4px; background: var(--well); padding: clamp(13px, 2.25vw, 23px); }
 .layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.18fr); gap: 13px; align-items: start; }
 .sectionhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
-.journal { gap: clamp(15px, 4vw, 38px); grid-template-columns: minmax(216px, .82fr) minmax(0, 2.35fr); }
-@media (min-width: 701px) {
-  .journal:has(#entry-index:not([open])) { grid-template-columns: minmax(135px, .55fr) minmax(0, 2.65fr); }
+.journal { position: relative; gap: clamp(15px, 4vw, 38px); grid-template-columns: minmax(216px, .82fr) minmax(0, 2.35fr); }
+.journal:has(#entry-index:not([open])) { grid-template-columns: minmax(0, 1fr); }
+.journal:has(#entry-index:not([open])) .timeline {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: clamp(15px, 3.8vw, 40px);
+  inset-inline-start: clamp(15px, 3.8vw, 40px);
+  padding: 0;
 }
+.journal:has(#entry-index:not([open])) .page-head { padding-inline-start: 45px; min-height: 34px; }
+.journal:has(#entry-index:not([open])) #body { min-height: min(49vh, 460px); }
+main:has(.journal:not([hidden]) #entry-index:not([open])) { max-width: 1320px; }
 .timeline { min-width: 0; padding-top: 12px; }
 #entry-index { border-top: 1px solid var(--rule); }
 #entry-index > summary {
@@ -111,8 +137,21 @@ h3 { font-size: 1.12rem; }
 }
 #entry-index > summary::-webkit-details-marker { display: none; }
 #entry-index > summary:hover { color: var(--paper); }
+.entry-icon { width: 22px; height: 22px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.entry-name { flex: 1; }
 .entry-chevron { font-size: 1.24rem; line-height: 1; transition: transform .23s ease; }
 #entry-index[open] .entry-chevron { transform: rotate(90deg); }
+#journal #entry-index:not([open]) { border: 0; padding: 0; }
+#journal #entry-index:not([open]) > summary {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #795d89;
+  border-radius: 8px;
+  background: #332840;
+}
+#entry-index:not([open]) :is(.entry-name, .entry-chevron) { display: none; }
 #entry-index .sectionhead { justify-content: end; margin-bottom: 6px; }
 label { display: block; color: var(--muted); font-size: .82rem; font-weight: 650; margin-bottom: 3px; }
 input, select, textarea {
@@ -238,6 +277,8 @@ textarea {
 .welcome p:last-child { color: var(--muted); }
 .auth { padding: clamp(17px, 4vw, 36px); border-radius: 12px; }
 .auth h1 { font-size: clamp(2.3rem, 5vw, 3.8rem); max-width: 12ch; margin-block: 6px; }
+.auth-choices { display: flex; gap: 5px; margin-top: 12px; }
+.auth-choices button[aria-pressed="true"] { background: #44304e; border-color: #80618b; color: var(--paper); }
 .auth .muted, .auth .fine { margin-top: 10px; }
 .auth label, .thread-side label { margin-top: 12px; }
 .auth .actions { margin-top: 16px; }
@@ -246,11 +287,9 @@ textarea {
 #restore { margin-top: 10px; }
 #restore summary { color: var(--orchid); cursor: pointer; font-size: .84rem; }
 #backup { font-size: .79rem; }
-#forgot, .cloud-account { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--rule); }
+#forgot { margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--rule); }
 #forgot summary { width: fit-content; cursor: pointer; color: var(--orchid); font-size: .84rem; }
 #recover-form .primary { margin-top: 10px; }
-.cloud-account .fine { margin-top: 4px; }
-#oauth-browser, #ai-oauth-browser { display: inline-block; color: var(--orchid); }
 
 .today-card {
   display: flex;
@@ -352,6 +391,14 @@ dialog p { margin-top: 7px; color: var(--muted); }
   from { transform: translateY(6px); }
   to { transform: translateY(0); }
 }
+@keyframes curtain-in {
+  from { clip-path: inset(0 0 70% 0); transform: translateY(9px); }
+  to { clip-path: inset(0); transform: translateY(0); }
+}
+@keyframes stars-drift {
+  from { transform: translate(-18px, -16px); }
+  to { transform: translate(15px, 19px); }
+}
 @keyframes drift {
   0%, 100% { transform: translateX(-7px); }
   50% { transform: translateX(13px); }
@@ -381,6 +428,11 @@ dialog p { margin-top: 7px; color: var(--muted); }
   to { transform: rotate(90deg); }
 }
 .layout:not([hidden]), .gate:not([hidden]) { animation: arrive .25s ease-out both; }
+.top > :is(.brand, nav, button), .hero:not([hidden]) > :is(div, button), .foot > *,
+.gate:not([hidden]) :is(.welcome-title, .welcome > p:last-child, .auth-choices, #vault-form, .auth > .fine),
+.layout:not([hidden]) > :is(article, aside) { animation: curtain-in .38s cubic-bezier(.2,.7,.28,1); }
+.top > nav, .hero > button, .gate .auth-choices, .layout > article { animation-duration: .5s; }
+.gate #vault-form, .foot > :last-child { animation-duration: .57s; }
 .desk-orbit .orbit-star { animation: glimmer 5.6s ease-in-out infinite; }
 .desk-orbit .orbit-star:nth-of-type(2) { animation-delay: .8s; }
 .desk-orbit .orbit-star:nth-of-type(3) { animation-delay: 1.6s; }

@@ -43,7 +43,7 @@ export async function handle(request: Request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
   const token = request.headers.get('Authorization');
-  if (!token?.startsWith('Bearer ')) return reply(401, { error: 'Google sign-in is required.' });
+  if (!token?.startsWith('Bearer ')) return reply(401, { error: 'A Stillroom cloud session is required.' });
 
   const project = Deno.env.get('SUPABASE_URL');
   const publicKey = Deno.env.get('STILLROOM_SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY');
@@ -65,10 +65,11 @@ export async function handle(request: Request) {
     const userResponse = await fetch(`${project}/auth/v1/user`, {
       headers: { apikey: publicKey, Authorization: token }, signal: AbortSignal.timeout(4500),
     });
-    if (!userResponse.ok) return reply(401, { error: 'Google session expired.' });
+    if (!userResponse.ok) return reply(401, { error: 'Cloud session expired.' });
     const user = await userResponse.json();
-    if (typeof user?.id !== 'string' || !user.identities?.some((identity: { provider?: string }) => identity.provider === 'google')) {
-      return reply(401, { error: 'Google sign-in is required.' });
+    if (typeof user?.id !== 'string' || !/^[a-f0-9]{32}@accounts\.stillroom\.invalid$/.test(user?.email ?? '') ||
+        !user.identities?.some((identity: { provider?: string }) => identity.provider === 'email')) {
+      return reply(401, { error: 'A Stillroom cloud session is required.' });
     }
     const claim = await fetch(`${project}/rest/v1/rpc/stillroom_claim_ai_request`, {
       method: 'POST', headers: { ...headers, apikey: service, Authorization: `Bearer ${service}` },

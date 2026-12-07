@@ -37,7 +37,7 @@ const StillroomVault = (() => {
 
   async function keyFor(password, salt) {
     if (!globalThis.crypto?.subtle) throw new Error('A secure HTTPS or localhost connection is required for the vault.');
-    if (typeof password !== 'string' || !password.length || password.length > 256) throw new Error('Enter a valid passphrase.');
+    if (typeof password !== 'string' || !password.length || password.length > 256) throw new Error('Enter a valid passcode.');
     const material = await crypto.subtle.importKey('raw', encode.encode(password), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, material,
       { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -51,10 +51,39 @@ const StillroomVault = (() => {
   function decrypt(key, value, label) {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unbase64(value.iv), additionalData: aad(label) }, key, unbase64(value.data));
   }
-  const decodeEntries = bytes => JSON.parse(new TextDecoder().decode(bytes));
+  const hasAccount = account => /^[a-f0-9]{32}$/.test(account?.id ?? '') && /^[A-Za-z0-9_-]{43}$/.test(account?.secret ?? '');
+  function prepareAccount(session) {
+    if (!session.account) {
+      const key = random(32);
+      const id = Array.from(random(16), byte => byte.toString(16).padStart(2, '0')).join('');
+      session.account = { id, secret: toURL(key) };
+      key.fill(0);
+    }
+    return session.account;
+  }
+  function decodeEntries(session, bytes) {
+    const content = JSON.parse(new TextDecoder().decode(bytes));
+    if (Array.isArray(content)) return content;
+    if (!Array.isArray(content?.entries) || !hasAccount(content.account)) throw new Error('Invalid vault content.');
+    session.account = { ...content.account };
+    return content.entries;
+  }
+  function username(value) {
+    const normalized = value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(normalized)) {
+      throw new Error('Use a 3–24 character username with letters, numbers, underscores, or hyphens.');
+    }
+    return normalized;
+  }
+  function profile(raw) {
+    try { return username(JSON.parse(raw).profile); } catch { return ''; }
+  }
+  function withProfile(raw, name) {
+    return JSON.stringify({ ...JSON.parse(raw), profile: username(name) });
+  }
 
   async function seal(session, entries) {
-    const plaintext = encode.encode(JSON.stringify(entries));
+    const plaintext = encode.encode(JSON.stringify(session.account ? { entries, account: session.account } : entries));
     if (plaintext.length > 2500000) throw new Error('This vault is full. Keep an encrypted backup before removing entries.');
     const hasRecovery = Boolean(session.recovery);
     const ciphertext = await encrypt(session.key, plaintext, hasRecovery ? '2:entries' : '1');
@@ -63,7 +92,7 @@ const StillroomVault = (() => {
   }
 
   function checkPassword(password) {
-    if (typeof password !== 'string' || password.length < 12 || !password.trim()) throw new Error('Choose a passphrase with at least 12 characters.');
+    if (typeof password !== 'string' || password.length < 12 || !password.trim()) throw new Error('Choose a passcode with at least 12 characters.');
     if (!globalThis.crypto?.subtle) throw new Error('Open this app over HTTPS or localhost to use the vault.');
   }
   async function create(password) {
@@ -85,15 +114,16 @@ const StillroomVault = (() => {
         session.password = envelope.password;
         session.recovery = envelope.recovery;
       }
-      const data = decodeEntries(await decrypt(session.key, envelope, envelope.version === 2 ? '2:entries' : '1'));
-      return { session, data, raw: JSON.stringify(envelope) };
+      const data = decodeEntries(session, await decrypt(session.key, envelope, envelope.version === 2 ? '2:entries' : '1'));
+      const name = profile(raw);
+      return { session, data, profile: name, raw: name ? withProfile(JSON.stringify(envelope), name) : JSON.stringify(envelope) };
     } catch {
-      throw new Error('Could not unlock the vault. Check the passphrase; the backup may also be damaged.');
+      throw new Error('Could not unlock the vault. Check the passcode; the backup may also be damaged.');
     }
   }
 
   async function enableRecovery(raw, password) {
-    const { data } = await open(raw, password);
+    const { data, session: prior } = await open(raw, password);
     const salt = random(16), recoveryBytes = random(32), vaultBytes = random(32);
     try {
       const [key, passwordKey, recoveryKey] = await Promise.all([
@@ -102,6 +132,7 @@ const StillroomVault = (() => {
       const session = { key, salt: base64(salt),
         password: await encrypt(passwordKey, vaultBytes, '2:password'),
         recovery: await encrypt(recoveryKey, vaultBytes, '2:recovery') };
+      if (prior.account) session.account = prior.account;
       return { code: toURL(recoveryBytes), session, raw: await seal(session, data) };
     } finally {
       vaultBytes.fill(0);
@@ -121,11 +152,11 @@ const StillroomVault = (() => {
       if (toURL(bytes) !== text) throw new Error();
       vaultBytes = new Uint8Array(await decrypt(await importKey(bytes), envelope.recovery, '2:recovery'));
       const key = await importKey(vaultBytes);
-      const data = decodeEntries(await decrypt(key, envelope, '2:entries'));
       const salt = random(16);
       const session = { key, salt: base64(salt), recovery: envelope.recovery,
         password: await encrypt(await keyFor(password, salt), vaultBytes, '2:password') };
-      return { session, data, raw: await seal(session, data) };
+      const data = decodeEntries(session, await decrypt(key, envelope, '2:entries'));
+      return { session, data, profile: profile(raw), raw: await seal(session, data) };
     } catch {
       throw new Error('Could not recover the vault. Check the recovery key; the vault may also be damaged.');
     } finally {
@@ -137,7 +168,7 @@ const StillroomVault = (() => {
     try { return parse(raw).version === 2; } catch { return false; }
   }
 
-  return { create, open, seal, enableRecovery, recover, hasRecovery, maxEnvelope };
+  return { create, open, seal, enableRecovery, recover, hasRecovery, prepareAccount, username, profile, withProfile, maxEnvelope };
 })();
 
 if (typeof module !== 'undefined') module.exports = StillroomVault;

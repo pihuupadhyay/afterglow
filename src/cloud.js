@@ -8,120 +8,69 @@ const StillroomCloud = (() => {
     if (url.protocol === 'https:' && /^[a-z0-9]+\.supabase\.co$/.test(url.hostname) && url.origin === config.url.replace(/\/$/, '')) endpoint = url.origin;
   } catch { /* Cloud has not been configured. */ }
   const enabled = Boolean(endpoint && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(config.publishableKey));
-  const verifierKey = 'stillroom.google-pkce';
-  const sessionKey = 'stillroom.google-session.v1';
-  let access, expires = 0, allowed = false, consented = false;
-  const base64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  function clearSession() {
-    access = undefined;
-    expires = 0;
-    allowed = false;
-    consented = false;
-    try { sessionStorage.removeItem(sessionKey); } catch { /* The tab has dropped the in-memory session. */ }
-  }
-  function signedIn() {
-    if (!access) return false;
-    if (Date.now() < expires - 10000) return true;
-    clearSession();
-    return false;
-  }
-  function rememberSession() {
-    try { sessionStorage.setItem(sessionKey, JSON.stringify({ access, expires, allowed, consented })); }
-    catch { /* The connection still works in memory until the tab reloads. */ }
-  }
-  if (enabled) {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(sessionKey));
-      if (typeof saved?.access === 'string' && saved.access.length < 10000 && Number.isFinite(saved.expires)) {
-        ({ access, expires } = saved);
-        consented = saved.consented === true;
-        allowed = saved.allowed === true && consented;
-        signedIn();
-      }
-    } catch { /* No usable tab session. */ }
-  }
-  const cloudAllowed = () => signedIn() && allowed;
-  const hasConsent = () => signedIn() && consented;
-  function setAllowed(value) {
-    if (!signedIn()) return false;
-    allowed = value === true;
-    if (allowed) consented = true;
-    rememberSession();
-    return allowed;
-  }
+  let account, access, expires = 0, allowed = false, consented = false;
   const headers = (token = null) => ({
     'Content-Type': 'application/json', apikey: config.publishableKey,
     ...(token ? { Authorization: `Bearer ${token}` } : {})
   });
+  const deadline = (time, signal) => signal ? AbortSignal.any([signal, AbortSignal.timeout(time)]) : AbortSignal.timeout(time);
 
-  async function start() {
-    if (!enabled) throw new Error('Google sign-in isn’t configured for this site yet.');
-    if (window.self !== window.top) throw new Error('Open Stillroom in a regular browser tab to sign in with Google.');
-    clearSession();
-    const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
-    const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-    try { sessionStorage.setItem(verifierKey, verifier); }
-    catch { throw new Error('Google sign-in needs browser session storage. Try a regular browser tab with site storage enabled.'); }
-    const redirect = new URL('./', location.href);
-    const url = new URL('/auth/v1/authorize', endpoint);
-    url.search = new URLSearchParams({ provider: 'google', redirect_to: redirect.href, code_challenge: challenge, code_challenge_method: 's256' });
-    location.assign(url);
-  }
-
-  async function finish() {
-    if (!enabled) return false;
-    const url = new URL(location.href);
-    const hash = new URLSearchParams(url.hash.slice(1));
-    if (!url.searchParams.has('code') && !url.searchParams.has('error') && !url.searchParams.has('error_code') &&
-        !hash.has('error') && !hash.has('access_token')) return false;
-    const code = url.searchParams.get('code');
-    let verifier;
-    try {
-      verifier = sessionStorage.getItem(verifierKey);
-      sessionStorage.removeItem(verifierKey);
-    } catch { /* Report a lost sign-in attempt below. */ }
-    for (const key of ['code', 'error', 'error_code', 'error_description']) url.searchParams.delete(key);
-    if (hash.has('error') || hash.has('access_token')) url.hash = '';
-    history.replaceState(history.state, '', url);
-    if (!code) throw new Error('Google sign-in was canceled or could not finish.');
-    if (!verifier) throw new Error('This sign-in returned to a different tab or lost its session. Start again and finish in the same browser tab.');
-    const response = await fetch(`${endpoint}/auth/v1/token?grant_type=pkce`, {
-      method: 'POST', headers: headers(), body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
-      signal: AbortSignal.timeout(15000)
-    });
-    if (!response.ok) throw new Error('Could not finish Google sign-in. Please try again.');
-    const { access_token, expires_in } = await response.json();
-    if (typeof access_token !== 'string' || !Number.isFinite(expires_in) || expires_in <= 10) throw new Error('Google sign-in did not return a usable session.');
-    access = access_token;
-    expires = Date.now() + Math.min(expires_in, 3600) * 1000;
+  function attach(local) {
+    account = local && /^[a-f0-9]{32}$/.test(local.id) && /^[A-Za-z0-9_-]{43}$/.test(local.secret) ? local : undefined;
+    access = undefined;
+    expires = 0;
     allowed = false;
     consented = false;
-    rememberSession();
-    return true;
+  }
+  const available = () => enabled && Boolean(account);
+  const cloudAllowed = () => available() && allowed;
+  const hasConsent = () => available() && consented;
+  function setAllowed(value) {
+    if (!available()) return false;
+    allowed = value === true;
+    if (allowed) consented = true;
+    return allowed;
   }
 
-  async function disconnect() {
-    const token = access;
-    clearSession();
-    if (!token) return;
-    try {
-      await fetch(`${endpoint}/auth/v1/logout?scope=local`, {
-        method: 'POST', headers: headers(token), signal: AbortSignal.timeout(6000)
-      });
-    } catch { /* The browser has dropped its token even if the server is unreachable. */ }
+  async function connect(signal) {
+    if (!available()) throw new Error('Sign in to a private notebook to use Cloud AI.');
+    if (access && Date.now() < expires - 15000) return;
+    const current = account;
+    const identity = { email: `${current.id}@accounts.stillroom.invalid`, password: current.secret };
+    const post = path => fetch(`${endpoint}/auth/v1/${path}`, {
+      method: 'POST', headers: headers(), body: JSON.stringify(identity), signal: deadline(12000, signal)
+    });
+    let response = await post('token?grant_type=password');
+    let authenticated = await response.json().catch(() => ({}));
+    if (!response.ok && (authenticated.error_code === 'invalid_credentials' || authenticated.code === 'invalid_credentials')) {
+      if (account !== current || signal?.aborted) throw new Error('The notebook is no longer open.');
+      response = await post('signup');
+      authenticated = await response.json().catch(() => ({}));
+      if (response.ok && !authenticated.access_token) {
+        response = await post('token?grant_type=password');
+        authenticated = await response.json().catch(() => ({}));
+      }
+    }
+    if (response.status === 429) throw new Error('Cloud sign-in is temporarily limited. Try again later.');
+    if (!response.ok || typeof authenticated.access_token !== 'string' || !Number.isFinite(authenticated.expires_in)) {
+      throw new Error('Could not start a cloud session. Your local notebook is still open.');
+    }
+    if (account !== current || signal?.aborted) throw new Error('The notebook is no longer open.');
+    access = authenticated.access_token;
+    expires = Date.now() + Math.min(authenticated.expires_in, 3600) * 1000;
   }
 
   async function edit(task, notes, signal) {
-    if (!enabled) throw new Error('Cloud AI isn’t configured for this site yet.');
-    if (!signedIn()) throw new Error('Connect Google before using cloud editing.');
     if (!cloudAllowed()) throw new Error('Turn on Cloud AI before sending an excerpt.');
+    await connect(signal);
+    if (!cloudAllowed() || signal?.aborted) throw new Error('Cloud AI is off. No excerpt was sent.');
     const response = await fetch(`${endpoint}/functions/v1/stillroom-edit`, {
-      method: 'POST', headers: headers(access), body: JSON.stringify({ task, notes }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(37000)]) : AbortSignal.timeout(37000)
+      method: 'POST', headers: headers(access), body: JSON.stringify({ task, notes }), signal: deadline(37000, signal)
     });
     if (response.status === 401) {
-      clearSession();
-      throw new Error('Your Google connection expired. Sign in again.');
+      access = undefined;
+      expires = 0;
+      throw new Error('The cloud session expired. Try generating again.');
     }
     if (response.status === 429) {
       const { code } = await response.json().catch(() => ({}));
@@ -132,5 +81,5 @@ const StillroomCloud = (() => {
     if (!response.ok) throw new Error('Cloud editing is temporarily unavailable. Your entry hasn’t changed.');
     return (await response.json()).suggestion;
   }
-  return { enabled, signedIn, cloudAllowed, hasConsent, setAllowed, start, finish, disconnect, edit };
+  return { enabled, available, attach, connect, cloudAllowed, hasConsent, setAllowed, edit };
 })();

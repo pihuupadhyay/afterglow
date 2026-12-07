@@ -7,17 +7,18 @@
   <meta name="theme-color" content="#191620">
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=cloud-switch-1">
+  <link rel="stylesheet" href="style.css?v=notebook-login-1">
   <script defer src="src/threads.js"></script>
-  <script defer src="src/vault.js"></script>
+  <script defer src="src/vault.js?v=notebook-login-1"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
-  <script defer src="src/cloud.js?v=cloud-switch-1"></script>
-  <script defer src="src/app.js?v=cloud-switch-1"></script>
+  <script defer src="src/cloud.js?v=notebook-login-1"></script>
+  <script defer src="src/app.js?v=notebook-login-1"></script>
 </head>
 <body>
+  <div class="starfield" aria-hidden="true"><div class="stars stars-near"></div><div class="stars stars-far"></div></div>
   <header class="top">
     <a class="brand" href="./index.html"><span class="seal" aria-hidden="true">✦</span> Stillroom</a>
     <nav id="tabs" aria-label="Journal views" hidden><button type="button" data-view="journal" aria-pressed="true">Journal</button><button type="button" data-view="calendar" aria-pressed="false">Calendar</button><button type="button" data-view="threads" aria-pressed="false">Threads</button></nav>
@@ -63,36 +64,43 @@
       </div>
       <div class="card auth">
         <p class="overline">ON THIS DEVICE</p><h1 id="vault-title">Sign in</h1><p id="vault-description" class="muted"></p>
+        <div class="auth-choices" aria-label="Notebook account">
+          <button type="button" class="quiet" data-auth="signin" aria-pressed="false">Sign in</button>
+          <button type="button" class="quiet" data-auth="signup" aria-pressed="true">Sign up</button>
+        </div>
         <form id="vault-form">
-          <label for="password">Passphrase</label><div class="password-row"><input id="password" type="password" maxlength="256" required autocomplete="current-password"><button id="reveal" type="button" class="quiet" aria-controls="password repeat" aria-pressed="false">Show</button></div>
-          <label for="repeat" id="repeat-label" hidden>Confirm passphrase</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
+          <div id="vault-fields">
+            <label for="username">Username</label><input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required>
+            <label for="password">Passcode</label><div class="password-row"><input id="password" type="password" maxlength="256" required autocomplete="current-password"><button id="reveal" type="button" class="quiet" aria-controls="password repeat" aria-pressed="false">Show</button></div>
+            <label for="repeat" id="repeat-label" hidden>Confirm passcode</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
+          </div>
           <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a Stillroom backup</label><input id="backup" type="file" accept=".json,application/json"></details>
           <p id="auth-status" role="status" class="notice"></p>
-          <div class="actions"><button id="vault-submit" class="primary">Sign in</button><button id="return" type="button" class="quiet">Explore sample</button></div>
+          <div class="actions"><button id="vault-submit" class="primary">Open notebook</button><button id="return" type="button" class="quiet">Explore sample</button></div>
         </form>
         <details id="forgot" hidden>
-          <summary>Forgot your passphrase?</summary>
+          <summary>Forgot your passcode?</summary>
           <p id="forgot-note" class="fine"></p>
           <form id="recover-form" hidden>
             <label for="recover-code">Recovery key</label><input id="recover-code" type="password" required maxlength="64" autocomplete="off">
-            <label for="recover-pass">New passphrase</label><input id="recover-pass" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
-            <label for="recover-repeat">Confirm new passphrase</label><input id="recover-repeat" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
-            <button class="primary" type="submit">Reset passphrase</button>
+            <label for="recover-username">Notebook username</label><input id="recover-username" required maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false">
+            <label for="recover-pass">New passcode</label><input id="recover-pass" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
+            <label for="recover-repeat">Confirm new passcode</label><input id="recover-repeat" type="password" required minlength="12" maxlength="256" autocomplete="new-password">
+            <button class="primary" type="submit">Reset passcode</button>
             <p id="recover-status" class="notice" role="status"></p>
           </form>
         </details>
-        <div class="cloud-account" aria-label="Optional Google account">
-          <button id="gate-google" type="button" class="quiet">Continue with Google</button><p id="google-note" class="fine"></p>
-          <a id="oauth-browser" class="fine" href="https://pihuupadhyay.github.io/stillroom/" target="_blank" rel="noopener noreferrer" hidden>Open Stillroom in a new browser tab</a>
-        </div>
-        <p class="fine">Your passphrase opens the local vault. Google is optional and never unlocks it. Keep an encrypted backup before clearing site data.</p>
+        <p class="fine">Your notebook lives in this browser. Keep an encrypted backup before clearing site data.</p>
       </div>
     </section>
 
     <section class="journal layout" id="journal" aria-label="Journal" hidden>
       <aside class="timeline">
         <details id="entry-index" open>
-          <summary><span>Browse entries</span><span class="entry-chevron" aria-hidden="true">›</span></summary>
+          <summary aria-label="Browse entries" title="Browse entries">
+            <svg class="entry-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M12 9h5M12 12h5M12 15h4"/></svg>
+            <span class="entry-name">Browse entries</span><span class="entry-chevron" aria-hidden="true">›</span>
+          </summary>
           <div class="entry-list-body">
             <div class="sectionhead"><h2 class="sr-only">Entries</h2><button class="quiet" id="new" type="button">+ New entry</button></div>
             <label for="filter" class="sr-only">Find an entry</label><input id="filter" type="search" placeholder="Find a word or tag…" autocomplete="off">
@@ -127,9 +135,8 @@
         </form>
         <details id="assistant-panel" class="assistant">
           <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant <span class="fine">Draft · Edit · Reflect</span></summary>
-          <div class="ai-provider-row"><div><label for="ai-provider">AI provider</label><select id="ai-provider"><option value="device">On this device</option><option value="cloud">Cloud AI</option></select></div><button id="ai-google" type="button" class="quiet">Continue with Google</button></div>
+          <div class="ai-provider-row"><div><label for="ai-provider">AI provider</label><select id="ai-provider"><option value="device">On this device</option><option value="cloud">Cloud AI</option></select></div></div>
           <p class="muted" id="ai-capability" role="status">Checking browser support…</p>
-          <a id="ai-oauth-browser" class="fine" href="https://pihuupadhyay.github.io/stillroom/" target="_blank" rel="noopener noreferrer" hidden>Open Stillroom in a new browser tab</a>
           <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
           <p id="ai-status" class="notice" role="status"></p>
           <div id="ai-controls" hidden>
@@ -165,8 +172,8 @@
   <dialog id="recovery-dialog" aria-labelledby="recovery-title">
     <h2 id="recovery-title">Set up a recovery key</h2>
     <form id="setup-recovery-form">
-      <p>Make a key you can use to reset your local passphrase. Anyone with the key and your vault file can read your entries.</p>
-      <label for="recovery-password">Current passphrase</label><input id="recovery-password" type="password" required maxlength="256" autocomplete="current-password">
+      <p>Make a key you can use to reset your local passcode. Anyone with the key and your vault file can read your entries.</p>
+      <label for="recovery-password">Current passcode</label><input id="recovery-password" type="password" required maxlength="256" autocomplete="current-password">
       <div class="actions"><button type="button" class="quiet" data-close-recovery>Cancel</button><button type="submit" class="primary">Create recovery key</button></div>
     </form>
     <section id="recovery-result" aria-label="Your recovery key" hidden>

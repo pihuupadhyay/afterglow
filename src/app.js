@@ -6,6 +6,7 @@
   const notice = $('notice'), dialog = $('confirm');
   const fields = ['date', 'mood', 'title', 'body', 'tags'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
+  let profileName = '', gateChoice = 'signup';
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
   let confirmation;
@@ -78,11 +79,13 @@
   }
   const leave = () => isDirty() ? approve('Leave this draft?', 'Your unsaved edits will be lost.') : Promise.resolve(true);
 
-  function persist(raw) {
+  function persist(raw, name = profileName) {
     if (localStorage.getItem(storeKey) !== stored) throw new Error('The vault changed in another tab. Reload before saving to avoid overwriting it.');
+    if (name) raw = StillroomVault.withProfile(raw, name);
     try { localStorage.setItem(storeKey, raw); }
     catch { throw new Error('Could not save to browser storage. Check available space or whether site storage is blocked.'); }
     stored = raw;
+    profileName = name;
   }
 
   function refreshContext() {
@@ -96,46 +99,56 @@
     $('vault-tools').hidden = mode !== 'unlocked';
     $('setup-recovery').textContent = session?.recovery ? 'Replace recovery key' : 'Set up recovery key';
     $('vault-control').hidden = !active;
-    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault'
-      : StillroomCloud.signedIn() ? (stored ? 'Unlock vault' : 'Create vault') : 'Sign in';
+    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
-    $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? 'Private vault · Unlocked' : '';
+    $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? `${profileName} · Private notebook` : '';
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
   }
 
   function renderGate() {
-    const creating = mode === 'create';
-    $('vault-title').textContent = creating ? 'Start your journal' : 'Sign in to Stillroom';
-    $('vault-description').textContent = creating ? 'Set a passphrase to create your local vault. Use at least 12 characters.'
-      : 'Welcome back. Enter your passphrase to open the journal on this device.';
-    $('password').autocomplete = creating && !$('backup').files.length ? 'new-password' : 'current-password';
-    $('repeat').hidden = !creating || Boolean($('backup').files.length);
+    const empty = mode === 'create', signingUp = gateChoice === 'signup';
+    const restoring = empty && Boolean($('backup').files.length);
+    $('vault-title').textContent = signingUp ? 'Make it yours' : 'Welcome back';
+    $('vault-description').textContent = restoring ? 'Enter the notebook username and passcode from your backup.'
+      : signingUp ? (empty ? 'Choose a username and a passcode of at least 12 characters.' : 'This browser already has a notebook. Sign in to keep using it.')
+      : empty ? 'There’s no notebook in this browser yet. Sign up or restore a backup.'
+        : profileName ? 'Enter your username and passcode to open this notebook.'
+          : 'Keep your existing notebook: choose a username and enter the passcode you already use.';
+    for (const button of document.querySelectorAll('[data-auth]')) button.setAttribute('aria-pressed', String(button.dataset.auth === gateChoice));
+    const fields = restoring || signingUp === empty;
+    $('vault-fields').hidden = !fields;
+    $('vault-submit').hidden = !fields;
+    $('password').autocomplete = signingUp && !restoring ? 'new-password' : 'current-password';
+    $('repeat').hidden = !signingUp || !empty || restoring;
     $('repeat-label').hidden = $('repeat').hidden;
-    $('restore').hidden = !creating;
-    const restoring = creating && Boolean($('backup').files.length);
-    $('forgot').hidden = creating && !restoring;
-    $('forgot').querySelector('summary').textContent = restoring ? 'Restore with a recovery key' : 'Forgot your passphrase?';
-    const canRecover = !creating && StillroomVault.hasRecovery(stored);
+    $('restore').hidden = !empty;
+    $('forgot').hidden = (empty && !restoring) || (!empty && signingUp);
+    $('forgot').querySelector('summary').textContent = restoring ? 'Restore with a recovery key' : 'Forgot your passcode?';
+    const canRecover = !empty && StillroomVault.hasRecovery(stored);
     $('recover-form').hidden = !canRecover && !restoring;
-    $('forgot-note').textContent = canRecover || restoring ? 'Enter the recovery key you saved, then choose a new local passphrase.'
-      : 'This vault doesn’t have a recovery key. Google can’t reset a vault passphrase.';
-    $('vault-submit').textContent = !creating ? 'Sign in' : $('backup').files.length ? 'Restore backup' : 'Create vault';
+    $('forgot-note').textContent = canRecover || restoring ? 'Enter the recovery key you saved and choose a new passcode.'
+      : 'This notebook doesn’t have a recovery key. A passcode can’t be reset without one.';
+    $('vault-submit').textContent = restoring ? 'Restore backup' : signingUp ? 'Create notebook' : 'Open notebook';
   }
 
   function revealPassword(show) {
     for (const id of ['password', 'repeat']) $(id).type = show ? 'text' : 'password';
     $('reveal').setAttribute('aria-pressed', String(show));
     $('reveal').textContent = show ? 'Hide' : 'Show';
-    $('reveal').setAttribute('aria-label', show ? 'Hide passphrases' : 'Show passphrases');
+    $('reveal').setAttribute('aria-label', show ? 'Hide passcodes' : 'Show passcodes');
   }
 
   function goToVault(focus = true) {
     mode = stored === null ? 'create' : 'locked';
+    gateChoice = stored === null ? 'signup' : 'signin';
     session = null;
+    StillroomCloud.attach(null);
     entries = [];
     $('filter').value = '';
     $('vault-form').reset();
     $('recover-form').reset();
+    $('username').value = profileName;
+    $('recover-username').value = profileName;
     $('recover-status').textContent = '';
     $('forgot').open = false;
     $('restore').open = false;
@@ -155,11 +168,12 @@
     tell();
     renderGate();
     refreshContext();
-    if (focus) $('password').focus();
+    if (focus) $(profileName ? 'password' : 'username').focus();
   }
 
   function showJournal(nextMode) {
     mode = nextMode;
+    StillroomCloud.attach(mode === 'unlocked' ? session?.account : null);
     view = 'journal';
     $('vault-form').reset();
     $('recover-form').reset();
@@ -270,61 +284,25 @@
     $('ai-result').hidden = true;
   }
 
-  function refreshGoogle() {
-    const connected = StillroomCloud.signedIn();
-    for (const id of ['gate-google', 'ai-google']) {
-      $(id).disabled = busy || !StillroomCloud.enabled;
-      $(id).textContent = connected ? 'Disconnect Google' : 'Continue with Google';
-    }
-    $('google-note').textContent = !StillroomCloud.enabled ? 'Google and Cloud AI aren’t configured on this deployment yet.'
-      : connected ? 'Google is connected in this tab. Your vault remains separate.' : 'Sign in to use Cloud AI. Google cannot unlock your vault.';
-    $('oauth-browser').hidden = window.self === window.top && !$('oauth-browser').dataset.failed;
-  }
-
   function refreshProvider() {
-    refreshGoogle();
     const cloud = $('ai-provider').value === 'cloud';
     const allowed = StillroomCloud.cloudAllowed();
     $('cloud-toggle').disabled = busy || !StillroomCloud.enabled;
     $('cloud-toggle').setAttribute('aria-checked', String(allowed));
     $('cloud-pill').textContent = allowed ? 'On' : 'Off';
-    $('ai-google').hidden = !cloud;
-    $('ai-oauth-browser').hidden = !cloud || StillroomCloud.signedIn() || $('oauth-browser').hidden;
-    $('ai-controls').hidden = cloud ? !StillroomCloud.signedIn()
+    $('ai-controls').hidden = cloud ? !StillroomCloud.available()
       : echoed || deviceState === 'checking' || deviceState === 'unavailable';
     $('ai-generate').disabled = busy || Boolean(draftRequest) || (cloud && !allowed);
     $('ai-capability').textContent = cloud
       ? !StillroomCloud.enabled ? 'Cloud AI isn’t connected on this site yet.'
-        : StillroomCloud.signedIn() ? (allowed ? 'Cloud AI is on. Generate sends only the notes below to Cloudflare Workers AI.'
+        : StillroomCloud.available() ? (allowed ? 'Cloud AI is on. Generate sends only the notes below to Cloudflare Workers AI.'
           : 'Cloud AI is off. Use the switch above the entry to turn it on.')
-          : 'Connect Google to use Cloud AI.'
+          : 'Sign in to your private notebook to use Cloud AI. The sample works without a cloud account.'
       : echoed ? 'This browser exposes a test model, not a working editor. Try Cloud AI or a writing prompt.'
         : deviceState === 'checking' ? 'Checking browser support…'
           : deviceState === 'unavailable' ? 'On-device AI isn’t available here. The writing prompts still work.'
             : deviceState === 'available' ? 'Edits run on this device. Only the text below is used.'
               : 'Your browser may download a model when you first generate. Your notes stay on this device.';
-  }
-
-  async function googleAction() {
-    if (busy) return;
-    if (StillroomCloud.signedIn()) {
-      draftRequest?.abort();
-      const disconnect = StillroomCloud.disconnect();
-      clearSuggestion();
-      refreshContext();
-      refreshProvider();
-      await disconnect;
-      return;
-    }
-    if (!(await leave()) || busy) return;
-    run(async () => {
-      try { await StillroomCloud.start(); }
-      catch (error) {
-        $('oauth-browser').dataset.failed = 'yes';
-        if (mode === 'sample' || mode === 'unlocked') assistantStatus(error.message, true);
-        else throw error;
-      }
-    });
   }
 
   function updateEntryIndex() {
@@ -439,16 +417,37 @@
     $('vault-control').focus();
   });
   $('backup').addEventListener('change', renderGate);
-  $('gate-google').addEventListener('click', googleAction);
-  $('ai-google').addEventListener('click', googleAction);
+  for (const button of document.querySelectorAll('[data-auth]')) button.addEventListener('click', () => {
+    if (busy) return;
+    gateChoice = button.dataset.auth;
+    $('password').value = '';
+    $('repeat').value = '';
+    revealPassword(false);
+    tell();
+    renderGate();
+  });
+
+  async function enterVault(opened, name, rewrite) {
+    if (opened.profile && opened.profile !== name) throw new Error('That username does not match this notebook.');
+    const next = StillroomThreads.validateEntries(opened.data ?? []);
+    if (rewrite || !opened.session.account || !profileName) {
+      StillroomVault.prepareAccount(opened.session);
+      persist(await StillroomVault.seal(opened.session, next), name);
+    }
+    entries = next;
+    session = opened.session;
+    showJournal('unlocked');
+    $('title').focus();
+  }
   $('vault-form').addEventListener('submit', event => {
     event.preventDefault();
+    if ($('vault-fields').hidden) return;
     run(async () => {
+      const name = StillroomVault.username($('username').value);
       const pass = $('password').value;
       if (mode === 'locked') {
-        const opened = await StillroomVault.open(stored, pass);
-        entries = StillroomThreads.validateEntries(opened.data);
-        session = opened.session;
+        if (profileName && profileName !== name) throw new Error('That username does not match this notebook.');
+        await enterVault(await StillroomVault.open(stored, pass), name, false);
       } else if (mode === 'create') {
         const file = $('backup').files[0];
         let opened;
@@ -456,17 +455,13 @@
           if (file.size > StillroomVault.maxEnvelope) throw new Error('This backup is too large.');
           opened = await StillroomVault.open(await file.text(), pass);
         } else {
-          if (pass !== $('repeat').value) throw new Error('The passphrases do not match.');
+          if (gateChoice !== 'signup') throw new Error('Sign up or restore a backup first.');
+          if (pass !== $('repeat').value) throw new Error('The passcodes do not match.');
           opened = await StillroomVault.create(pass);
         }
-        const next = StillroomThreads.validateEntries(opened.data ?? []);
-        persist(opened.raw);
-        entries = next;
-        session = opened.session;
+        await enterVault(opened, name, true);
       } else return;
-      showJournal('unlocked');
-      $('title').focus();
-      tell('Vault unlocked.');
+      tell('Notebook unlocked.');
     });
   });
   $('recover-form').addEventListener('submit', event => {
@@ -477,17 +472,14 @@
       const status = $('recover-status');
       status.textContent = '';
       try {
+        const name = StillroomVault.username($('recover-username').value);
+        if (profileName && profileName !== name) throw new Error('That username does not match this notebook.');
         const pass = $('recover-pass').value;
-        if (pass !== $('recover-repeat').value) throw new Error('The new passphrases do not match.');
+        if (pass !== $('recover-repeat').value) throw new Error('The new passcodes do not match.');
         if (file && file.size > StillroomVault.maxEnvelope) throw new Error('This backup is too large.');
         const opened = await StillroomVault.recover(file ? await file.text() : stored, $('recover-code').value, pass);
-        const next = StillroomThreads.validateEntries(opened.data);
-        persist(opened.raw);
-        entries = next;
-        session = opened.session;
-        showJournal('unlocked');
-        $('title').focus();
-        tell('Passphrase reset. Your journal is unlocked.');
+        await enterVault(opened, name, true);
+        tell('Passcode reset. Your notebook is unlocked.');
       } catch (error) {
         status.classList.add('error');
         status.textContent = error.message;
@@ -639,17 +631,17 @@
       refreshProvider();
       return;
     }
-    if (!StillroomCloud.signedIn()) {
+    if (!StillroomCloud.available()) {
       $('ai-provider').value = 'cloud';
       $('assistant-panel').open = true;
       refreshProvider();
-      $('ai-google').focus();
+      $('assistant-panel').querySelector('summary').focus();
       return;
     }
     if (!StillroomCloud.hasConsent() && !(await approve('Turn on Cloud AI?',
-      'For this Google sign-in, Generate can send the notes in the assistant field to Cloudflare Workers AI. Nothing is sent automatically. You can switch it off anytime.',
+      'While this notebook is unlocked, Generate can send the notes in the assistant field to Cloudflare Workers AI. Nothing is sent automatically. You can switch it off anytime.',
       'Turn on'))) return;
-    if (!StillroomCloud.signedIn()) {
+    if (!StillroomCloud.available()) {
       refreshProvider();
       return;
     }
@@ -791,28 +783,14 @@
     event.returnValue = true;
   });
 
-  try { stored = localStorage.getItem(storeKey); } catch { /* The sample still works without storage. */ }
+  try {
+    stored = localStorage.getItem(storeKey);
+    profileName = StillroomVault.profile(stored);
+  } catch { /* The sample still works without storage. */ }
+  try {
+    sessionStorage.removeItem('stillroom.google-session.v1');
+    sessionStorage.removeItem('stillroom.google-pkce');
+  } catch { /* Old Google sessions are no longer used. */ }
   goToVault(false);
-  if (StillroomCloud.cloudAllowed()) $('ai-provider').value = 'cloud';
-  if (StillroomCloud.signedIn() && stored === null) {
-    entries = StillroomThreads.validateEntries(StillroomSample);
-    showJournal('sample');
-  }
   refreshProvider();
-  StillroomCloud.finish().then(connected => {
-    if (!connected) return;
-    $('ai-provider').value = 'cloud';
-    if (stored === null && mode === 'create') {
-      entries = StillroomThreads.validateEntries(StillroomSample);
-      showJournal('sample');
-    }
-    refreshContext();
-    refreshProvider();
-    tell(mode === 'sample' ? 'Google connected. You’re in the sample notebook; create a vault to keep your own entries.'
-      : 'Google connected. Enter your vault passphrase to open your private notebook.');
-  }).catch(error => {
-    $('oauth-browser').dataset.failed = 'yes';
-    refreshProvider();
-    tell(error.message || 'Google sign-in failed.', true);
-  });
 })();

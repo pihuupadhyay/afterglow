@@ -77,3 +77,24 @@ test('recovery migrates a legacy vault, preserves later entries, and replaces th
   await assert.rejects(vault.recover(rotated.raw, updated.code, oldPass), /Could not recover/);
   assert.deepEqual((await vault.recover(rotated.raw, rotated.code, oldPass)).data, later);
 });
+
+test('a local username and sealed cloud identity survive sign-in and recovery', async () => {
+  const passcode = 'a long local passcode';
+  const { session } = await vault.create(passcode);
+  const profile = vault.username('  Pihu_Notes  ');
+  assert.equal(profile, 'pihu_notes');
+  assert.throws(() => vault.username('me@somewhere.test'), /3–24/);
+  const account = vault.prepareAccount(session);
+  assert.match(account.id, /^[a-f0-9]{32}$/);
+  assert.equal(account.secret.length, 43);
+  const raw = vault.withProfile(await vault.seal(session, [entry('a', 'Notebook sample')]), profile);
+  assert.equal(vault.profile(raw), profile);
+  assert.ok(!raw.includes(account.secret) && !raw.includes(account.id) && !raw.includes('Notebook sample'));
+  const opened = await vault.open(raw, passcode);
+  assert.deepEqual(opened.session.account, account);
+  assert.equal(opened.profile, profile);
+  const recovery = await vault.enableRecovery(raw, passcode);
+  const reset = await vault.recover(vault.withProfile(recovery.raw, profile), recovery.code, 'new local passcode');
+  assert.deepEqual(reset.session.account, account);
+  assert.equal(reset.profile, profile);
+});
