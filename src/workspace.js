@@ -75,26 +75,30 @@ const StillroomWorkspace = (() => {
     function today() {
       const config = api.state();
       heading(config.name ? `Today, ${config.name}` : 'Today', dateLabel(config.today));
-      const quick = card('Quick entry', 'quick-card');
+      const quick = card('', 'quick-card');
+      const writing = make('div', '', 'quick-writing');
+      writing.append(make('p', 'A page for today', 'overline sketch-caption'), make('h2', 'Quick entry'));
       const moodRow = make('div', '', 'entry-mood');
       const mood = inputWithLabel(moodRow, 'quick-mood', 'Mood', 'select');
       mood.append(new Option('Not set', ''), ...StillroomThreads.moodOptions.map(value => new Option(moodLabel(value), value)));
       mood.value = quickMood;
       mood.addEventListener('change', () => { quickMood = mood.value; });
-      quick.append(moodRow);
-      const field = inputWithLabel(quick, 'quick-memory', 'What happened today?', 'textarea');
+      writing.append(moodRow);
+      const field = inputWithLabel(writing, 'quick-memory', 'What happened today?', 'textarea');
       field.maxLength = 12000; field.rows = 3; field.value = quickDraft;
+      field.placeholder = 'A line or two is enough.';
       const save = button('Save memory', async () => {
         if (await api.quick(field.value, quickMood)) { quickDraft = ''; quickMood = ''; show('today'); api.say('Memory saved.'); }
       }, 'primary');
       const update = () => { quickDraft = field.value; save.disabled = !quickDraft.trim(); };
       field.addEventListener('input', update);
       update();
-      quick.append(row(save, button('Write an entry', () => {
+      writing.append(row(save, button('Write an entry', () => {
         const text = quickDraft, chosen = quickMood;
         quickDraft = quickMood = '';
         api.open(null, config.today, text, chosen);
       })));
+      quick.append(writing, document.getElementById('desk-sketch').content.cloneNode(true));
       root.append(quick);
       const chat = button('Ask about your memories →', () => api.go('chat'), 'quiet recall-action');
       root.append(chat);

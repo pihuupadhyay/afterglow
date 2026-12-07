@@ -2,9 +2,9 @@
 
 A local journal for the things you want to remember. [Open the live demo](https://pihuupadhyay.github.io/stillroom/).
 
-![Stillroom’s timeline and writing page](docs/journal.png)
+![Stillroom’s illustrated Today workspace](docs/sketchbook-day.png)
 
-[Sidebar](docs/sidebar.png) · [Today](docs/today.png) · [Mood picker](docs/entry-mood.png) · [Sign-in transition](docs/vault-opening.png) · [Day theme](docs/day.png)
+[Night sketchbook](docs/sketchbook-night.png) · [Mobile editor](docs/sketchbook-phone.png) · [Mood picker](docs/entry-mood.png) · [Sign-in transition](docs/vault-opening.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -16,6 +16,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 - Write, edit, search, and delete entries on a date-based timeline. Pick an optional mood above any entry: Great, Good, Meh, Bad, or Awful. Older mood labels are mapped to the corresponding point on the five-level scale.
 - Start on **Today** for a quick memory, recent entries, a seven-day calendar strip, and a writing prompt.
+- The sketchbook styling uses an original ink desk illustration, ruled writing pages, and paper details in both Day and Night. The illustration is decorative SVG; it makes no network requests.
 - Review streaks, word counts, and self-rated moods under **Insights**; find suggested or manually tagged names under **People**.
 - Use **Search** for exact words, or **Journal chat** to retrieve linked passages by name, topic, or date. Both stay on your device.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.

@@ -8,7 +8,7 @@
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=workspace-1"></script>
-  <link rel="stylesheet" href="style.css?v=star-unlock-1">
+  <link rel="stylesheet" href="style.css?v=sketchbook-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,10 +18,41 @@
   <script defer src="src/cloud.js?v=daylight-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/workspace.js?v=vault-opening-1"></script>
+  <script defer src="src/workspace.js?v=sketchbook-1"></script>
   <script defer src="src/app.js?v=star-unlock-1"></script>
 </head>
 <body>
+  <template id="desk-sketch">
+    <svg class="desk-sketch" viewBox="0 0 312 238" fill="none" aria-hidden="true" focusable="false">
+      <path class="sketch-wash" d="M35 153C57 111 63 63 121 43c49-17 86-14 124 12 39 27 53 53 43 90-12 48-60 67-112 70-67 4-163-15-141-62Z"/>
+      <ellipse class="sketch-shadow" cx="157" cy="202" rx="123" ry="15"/>
+      <g class="sketch-ink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M216 142c2-36-4-58-14-78m12 58c9-22 17-34 25-42m-25 19c-10-6-19-8-28-8"/>
+        <path class="sketch-leaf" d="M201 68c-13-3-21-13-20-26 13 4 19 13 20 26Z"/>
+        <path class="sketch-leaf" d="M237 83c4-14 14-22 28-21-4 13-13 20-28 21Z"/>
+        <path class="sketch-leaf" d="M190 93c-13 3-25-2-30-11 11-4 19 4 30 11Z"/>
+      </g>
+      <g class="sketch-ink" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path class="sketch-cup" d="M238 102c18-9 35 0 34 13l-6 29c-5 12-34 11-38-1l-4-27c-1-6 4-11 14-14Z"/>
+        <path d="M271 118c15-7 19 6 13 14-4 4-10 5-16 4"/>
+        <ellipse class="sketch-tea" cx="248" cy="113" rx="23" ry="7"/>
+        <path d="M230 159c12 4 31 4 43 0m-41-65c-6-8 8-12 1-22m13 21c-5-7 6-9 5-17" opacity=".65"/>
+      </g>
+      <g class="sketch-ink" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path class="sketch-cover" d="M37 133c35-20 65-21 103-3l85-5 22 61c-31 0-64 4-86 17-26-8-58-12-104-6l-20-64Z"/>
+        <path class="sketch-page" d="M38 128c36-22 68-21 103-3 29-20 58-24 86-20l18 72c-33-1-55 4-84 20-30-11-64-16-106-9l-17-60Z"/>
+        <path d="m141 125 20 72m-104-59c24-10 49-9 72-1m-69 12c23-9 49-9 72-1m-69 12c22-7 49-6 72 1m-68 10c20-5 43-5 61 0m28-32c22-12 43-17 61-15m-59 25c22-11 42-16 62-15m-58 26c20-11 42-16 61-15m-58 26c14-7 29-12 44-14" opacity=".65"/>
+        <path class="sketch-tab" d="m176 110 19-5 8 30-12-3-7 8-8-30Z"/>
+        <path d="M43 138l15 54c40-7 76-1 102 9m80-14c-29-1-57 4-78 15" opacity=".52"/>
+        <path class="sketch-pencil" d="m178 199 83-26 11-1-7 8-83 27-10-1 6-7Z"/>
+        <path d="m180 200 3 6m76-32 3 6m7-8 3 0-3 4"/>
+      </g>
+      <g class="sketch-ink" opacity=".5" stroke-width="1.25" stroke-linecap="round">
+        <path d="m48 93 3 5 6 2-6 2-3 6-2-6-6-2 6-2 2-5Zm84-38 1 4 5 1-5 2-1 3-1-3-4-2 4-1 1-4Zm138 33 2 3 4 1-4 1-2 4-1-4-4-1 4-1 1-3Z"/>
+        <path d="M67 88l10-3m10-3 5-1m81-13 5 1m7 1 5 1"/>
+      </g>
+    </svg>
+  </template>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M13 9h4m-4 3h4m-4 3h3"/></svg>
   </button>
