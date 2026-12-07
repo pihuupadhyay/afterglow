@@ -4,7 +4,7 @@ A local journal for the things you want to remember. [Open the live demo](https:
 
 ![Stillroom’s timeline and writing page](docs/journal.png)
 
-[Sign-in](docs/sign-in.png) · [Calendar](docs/calendar.png) · [Mobile journal](docs/phone.png) · [Threads](docs/threads.png)
+[Night sign-in](docs/sign-in.png) · [Day theme](docs/day.png) · [Calendar](docs/calendar.png) · [Mobile journal](docs/phone.png) · [Threads](docs/threads.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook with a username and passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -20,8 +20,8 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in locally with your username and passcode. Turn on a recovery key under **Vault settings** so you can reset that passcode later, and back up the encrypted journal independently.
-- Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). From the sample, **Sign in to use Cloud AI** takes you to your private notebook and reopens the assistant after you unlock it. Turn the **Cloud AI** switch on once per unlock; switch it off anytime.
-- The sign-in illustration is drawn in SVG. Staged page entrances and the drifting starfield use CSS-only motion. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
+- Optional Cloudflare Workers AI editing uses a [separate cloud connection](docs/cloud-setup.md). Try it in the sample without signing in, using fictional excerpts (700 characters, 20 shared requests per day). Private notebooks have their own limits. The **Cloud AI** switch is off until you opt in.
+- The **Day/Night** switch remembers your theme. The SVG window changes from moon to sun, and a layered starfield drifts behind gentle page entrances. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works
 

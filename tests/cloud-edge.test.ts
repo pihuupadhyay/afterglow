@@ -16,7 +16,7 @@ Deno.test('cloud endpoint checks origin, Stillroom identity and budget before se
   const previous = new Map(Object.keys(settings).map(key => [key, Deno.env.get(key)]));
   for (const [key, value] of Object.entries(settings)) Deno.env.set(key, value);
   const fetchBefore = globalThis.fetch;
-  let providerName = 'email', email = '0123456789abcdef0123456789abcdef@accounts.stillroom.invalid', allowed = true, providerStatus = 200;
+  let providerName = 'email', email = '0123456789abcdef0123456789abcdef@accounts.stillroom.invalid', allowed = true, providerStatus = 200, sampleQuota = true;
   const upstream: string[] = [];
   globalThis.fetch = (async (url: string, options: RequestInit) => {
     upstream.push(url);
@@ -28,6 +28,11 @@ Deno.test('cloud endpoint checks origin, Stillroom identity and budget before se
       equal(new Headers(options.headers).get('authorization'), 'Bearer stub-service');
       return Response.json(allowed);
     }
+    if (url.endsWith('/rest/v1/rpc/stillroom_claim_sample_edit')) {
+      equal(new Headers(options.headers).get('authorization'), 'Bearer stub-service');
+      equal(JSON.parse(options.body as string), {});
+      return Response.json(sampleQuota);
+    }
     if (url === `https://api.cloudflare.com/client/v4/accounts/${settings.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`) {
       equal(new Headers(options.headers).get('authorization'), 'Bearer stub-provider');
       const body = JSON.parse(options.body as string);
@@ -36,17 +41,18 @@ Deno.test('cloud endpoint checks origin, Stillroom identity and budget before se
       equal(body.chat_template_kwargs.enable_thinking, false);
       equal(body.messages.length, 2);
       equal(body.messages[1].content.endsWith('Journal material (quoted): "test excerpt"'), true);
+      equal(body.max_completion_tokens, upstream.at(-2)?.endsWith('stillroom_claim_sample_edit') ? 380 : 1100);
       return providerStatus === 200
         ? Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'Edited text.' } }] })
         : Response.json({ error: 'untrusted response' }, { status: providerStatus });
     }
     throw new Error('Unexpected upstream call.');
   }) as typeof fetch;
-  const request = ({ origin = 'https://example.test', auth = true, method = 'POST', notes = 'test excerpt' } = {}) =>
+  const request = ({ origin = 'https://example.test', auth = true, method = 'POST', notes = 'test excerpt', sample = false } = {}) =>
     new Request('https://mock.supabase.co/functions/v1/stillroom-edit', {
       method,
       headers: { Origin: origin, ...(auth ? { Authorization: 'Bearer stub-user' } : {}) },
-      body: method === 'POST' ? JSON.stringify({ task: 'polish', notes }) : undefined,
+      body: method === 'POST' ? JSON.stringify({ task: 'polish', notes, sample }) : undefined,
     });
   try {
     equal((await handle(request({ origin: 'https://elsewhere.test' }))).status, 403);
@@ -78,6 +84,19 @@ Deno.test('cloud endpoint checks origin, Stillroom identity and budget before se
     equal(limitedByCloudflare.status, 429);
     equal((await limitedByCloudflare.json()).code, 'CLOUDFLARE_LIMIT');
     equal(upstream.length, 10);
+    providerStatus = 200;
+    equal((await handle(request({ auth: false, sample: true, notes: 'x'.repeat(701) }))).status, 400);
+    equal(upstream.length, 10);
+    sampleQuota = false;
+    const limitedSample = await handle(request({ auth: false, sample: true }));
+    equal(limitedSample.status, 429);
+    equal((await limitedSample.json()).code, 'SAMPLE_LIMIT');
+    equal(upstream.length, 11);
+    sampleQuota = true;
+    const sample = await handle(request({ auth: false, sample: true }));
+    equal(sample.status, 200);
+    equal(await sample.json(), { suggestion: 'Edited text.' });
+    equal(upstream.slice(-2).map(url => [url.includes('stillroom_claim_sample_edit'), url.includes('api.cloudflare.com')]), [[true, false], [false, true]]);
   } finally {
     globalThis.fetch = fetchBefore;
     for (const [key, value] of previous) {

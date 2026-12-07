@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Privacy — Stillroom</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#191620">
+  <script src="src/theme.js?v=daylight-1"></script>
+  <link rel="stylesheet" href="style.css?v=daylight-1">
 </head>
 <body>
   <main class="wrap policy">
@@ -15,9 +17,9 @@
     <h2>Your notebook</h2>
     <p>Saved entries are encrypted in the browser’s local vault. The username is a visible label in the browser and in backups. Your username, passcode, recovery key, and complete vault aren’t sent to Stillroom’s servers. Someone with access to an unlocked tab could read what’s on screen. Keep encrypted backups and store your recovery key separately.</p>
     <h2>Cloud identity</h2>
-    <p>When you use Cloud AI, Supabase Auth keeps a random service identity for your notebook. It is not your username or an email address you own. The random credential is stored encrypted in the vault and in its backups. An unlocked tab holds a short-lived service token in memory. Supabase tracks the service identity, dates, and request counts to enforce limits, not journal entries.</p>
+    <p>When you use Cloud AI in a private notebook, Supabase Auth keeps a random service identity. It is not your username or an email address you own. The random credential is stored encrypted in the vault and in its backups. An unlocked tab holds a short-lived service token in memory. The public sample does not create an account; it uses a shared daily count. Supabase keeps these counts to enforce limits, not journal entries.</p>
     <h2>Cloud editing</h2>
-    <p>Cloud AI is off until you opt in for the current unlocked notebook. While it’s on, pressing <strong>Generate suggestion</strong> sends the selected writing task and only the excerpt in the assistant field to Cloudflare Workers AI. Saving or typing an entry does not send it. Switching Cloud AI off blocks further requests; it cannot recall text already sent. The backend doesn’t log excerpts or use them to train models. See <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">Cloudflare’s Workers AI data usage policy</a> for details about retention, training, and exceptions. On-device editing and the built-in writing prompts don’t send excerpts to Cloudflare.</p>
+    <p>Cloud AI is off until you opt in for the current notebook or sample session. While it’s on, pressing <strong>Generate suggestion</strong> sends the selected writing task and only the excerpt in the assistant field to Cloudflare Workers AI. Use fictional text in the sample. Saving or typing an entry does not send it. Switching Cloud AI off blocks further requests; it cannot recall text already sent. The backend doesn’t log excerpts or use them to train models. See <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/">Cloudflare’s Workers AI data usage policy</a> for details about retention, training, and exceptions. On-device editing and the built-in writing prompts don’t send excerpts to Cloudflare.</p>
     <h2>Control and deletion</h2>
     <p>Delete individual entries in Stillroom or clear this site’s browser storage to remove the local vault. Clearing storage does not remove files you downloaded or cloud usage records. If you previously used Google with Stillroom, you can revoke that old connection in your <a href="https://myaccount.google.com/connections">Google account</a>.</p>
     <p>For privacy questions, contact the <a href="https://github.com/pihuupadhyay/stillroom">project maintainer</a>. Do not publish excerpts, credentials, or backup files in GitHub issues.</p>
