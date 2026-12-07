@@ -13,7 +13,7 @@ const StillroomTheme = (() => {
 
   function apply() {
     document.documentElement.dataset.theme = resolved();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved() === 'day' ? '#f4efe3' : '#171f1b');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved() === 'day' ? '#f2effa' : '#151521');
     listeners.forEach(listener => listener());
   }
   apply();

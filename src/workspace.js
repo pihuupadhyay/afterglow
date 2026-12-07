@@ -20,9 +20,125 @@ const StillroomWorkspace = (() => {
   const number = new Intl.NumberFormat();
   const moodLabel = value => value[0].toUpperCase() + value.slice(1);
   const count = (n, word) => `${number.format(n)} ${word}${n === 1 ? '' : 's'}`;
+  const boardKey = 'stillroom.today-layout.v1';
+
+  function arrangeBoard(grid, tiles) {
+    const defaults = Object.keys(tiles);
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(boardKey)); } catch { /* Use the default order. */ }
+    let order = Array.isArray(saved) && saved.length === defaults.length &&
+      new Set(saved).size === defaults.length && saved.every(id => Object.hasOwn(tiles, id)) ? saved : [...defaults];
+    const bar = make('div', '', 'board-bar');
+    const toggle = make('button', 'Rearrange cards', 'quiet board-toggle');
+    const reset = make('button', 'Reset layout', 'quiet');
+    const help = make('p', 'Drag a grip or use the arrows to move a card.', 'fine');
+    const status = make('p', '', 'sr-only');
+    status.setAttribute('role', 'status');
+    toggle.type = reset.type = 'button';
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.setAttribute('aria-controls', grid.id);
+    reset.hidden = help.hidden = true;
+    bar.append(make('p', 'The board', 'overline'), toggle, reset, help, status);
+    const controls = {};
+    let drag;
+    function finish() {
+      if (!drag) return;
+      drag.target?.classList.remove('tile-target');
+      tiles[drag.id].classList.remove('tile-source');
+      drag.ghost.remove();
+      drag = null;
+    }
+    function update() {
+      order.forEach((id, index) => controls[id].forEach((control, i) =>
+        control.setAttribute('aria-disabled', String(i === 0 ? index === 0 : index === order.length - 1))));
+    }
+    function save() {
+      try { localStorage.setItem(boardKey, JSON.stringify(order)); } catch { /* Keep the order for this view. */ }
+      update();
+    }
+    function move(id, index, focus) {
+      const from = order.indexOf(id);
+      if (index === from || index < 0 || index >= order.length) return;
+      order.splice(from, 1);
+      order.splice(index, 0, id);
+      grid.insertBefore(tiles[id], tiles[order[index + 1]] || null);
+      save();
+      if (focus) focus.focus({ preventScroll: true });
+      status.textContent = `${tiles[id].querySelector('h2').textContent} moved to position ${index + 1} of ${order.length}.`;
+    }
+    for (const id of defaults) {
+      const tile = tiles[id];
+      const title = tile.querySelector('h2').textContent;
+      tile.dataset.tile = id;
+      const tools = make('div', '', 'tile-tools');
+      const grip = make('span', '⠿', 'tile-grip');
+      grip.title = `Drag ${title}`;
+      grip.setAttribute('aria-hidden', 'true');
+      controls[id] = [-1, 1].map(delta => {
+        const key = make('button', delta < 0 ? '↑' : '↓', 'quiet tile-arrow');
+        key.type = 'button';
+        key.setAttribute('aria-label', `Move ${title} ${delta < 0 ? 'earlier' : 'later'}`);
+        key.addEventListener('click', () => move(id, order.indexOf(id) + delta, key));
+        return key;
+      });
+      grip.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault();
+        grip.setPointerCapture(event.pointerId);
+        const ghost = make('div', title, 'tile-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.left = `${event.clientX}px`;
+        ghost.style.top = `${event.clientY}px`;
+        document.body.append(ghost);
+        tile.classList.add('tile-source');
+        drag = { id, pointer: event.pointerId, ghost, target: null };
+      });
+      function targetAt(event) {
+        const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-tile]');
+        return hit?.parentElement === grid && hit !== tile ? hit : null;
+      }
+      grip.addEventListener('pointermove', event => {
+        if (drag?.pointer !== event.pointerId) return;
+        drag.ghost.style.left = `${event.clientX}px`;
+        drag.ghost.style.top = `${event.clientY}px`;
+        const target = targetAt(event);
+        if (target === drag.target) return;
+        drag.target?.classList.remove('tile-target');
+        target?.classList.add('tile-target');
+        drag.target = target;
+      });
+      grip.addEventListener('pointerup', event => {
+        if (drag?.pointer !== event.pointerId) return;
+        const target = targetAt(event);
+        finish();
+        if (target) move(id, order.indexOf(target.dataset.tile));
+      });
+      grip.addEventListener('lostpointercapture', event => { if (drag?.pointer === event.pointerId) finish(); });
+      tools.append(grip, ...controls[id]);
+      tile.prepend(tools);
+    }
+    grid.append(...order.map(id => tiles[id]));
+    update();
+    toggle.addEventListener('click', () => {
+      const on = toggle.getAttribute('aria-pressed') === 'false';
+      toggle.setAttribute('aria-pressed', String(on));
+      toggle.textContent = on ? 'Done rearranging' : 'Rearrange cards';
+      reset.hidden = help.hidden = !on;
+      grid.classList.toggle('is-arranging', on);
+      if (!on) finish();
+    });
+    reset.addEventListener('click', () => {
+      finish();
+      order = [...defaults];
+      grid.append(...order.map(id => tiles[id]));
+      save();
+      status.textContent = 'Default card layout restored.';
+    });
+    return { bar, finish };
+  }
 
   function create(root, api) {
-    let quickDraft = '', quickMood = '', messages = [], days = 7, promptIndex = 0, ambient, cloudSync;
+    let quickDraft = '', quickMood = '', messages = [], days = 7, promptIndex = 0, ambient, cloudSync, stopBoardDrag;
     const button = (text, run, cls = 'quiet') => {
       const b = make('button', text, cls);
       b.type = 'button';
@@ -78,7 +194,7 @@ const StillroomWorkspace = (() => {
       const when = make('time', dateLabel(config.today), 'today-date');
       when.dateTime = config.today;
       cover.append(document.querySelector('.welcome .scenic-art').cloneNode(true),
-        make('p', 'Your journal', 'overline'), make('h1', config.name ? `Today, ${config.name}` : 'Today'), when);
+        make('p', 'Stillroom / Daily log', 'overline'), make('h1', config.name ? `Today, ${config.name}` : 'Today'), when);
       root.append(cover);
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
@@ -106,11 +222,10 @@ const StillroomWorkspace = (() => {
       quick.append(writing);
 
       const grid = make('div', '', 'work-grid dashboard-grid');
-      const main = make('div', '', 'work-stack');
+      grid.id = 'today-board';
       const recent = card('Recent memories');
       listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
       recent.append(row(button('Full timeline', () => api.go('timeline'))));
-      const side = make('div', '', 'work-stack');
       const week = card('Past seven days');
       const dayStrip = make('div', '', 'week-strip');
       const marks = StillroomCalendar.indexDays(config.entries);
@@ -135,10 +250,15 @@ const StillroomWorkspace = (() => {
       const chat = card('Journal chat');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
         row(button('Open journal chat', () => api.go('chat'))));
-      main.append(quick, recent);
-      side.append(week, prompt, chat);
-      grid.append(main, side);
-      root.append(grid);
+      const photo = card('Earthrise', 'photo-card');
+      const image = make('img');
+      image.src = 'assets/earthrise.jpg';
+      image.alt = 'Blue Earth rising over the gray lunar horizon';
+      image.width = image.height = 640;
+      photo.append(image, make('p', 'Apollo 8 / NASA / 1968', 'photo-caption'));
+      const board = arrangeBoard(grid, { quick, prompt, recent, photo, week, chat });
+      stopBoardDrag = board.finish;
+      root.append(board.bar, grid);
     }
 
     function timeline() {
@@ -448,7 +568,10 @@ const StillroomWorkspace = (() => {
     }
 
     const views = { today, timeline, insights, people, search, chat, settings, ambient: record, reminders };
-    function close() { ambient?.close(); ambient = undefined; cloudSync = undefined; root.replaceChildren(); }
+    function close() {
+      stopBoardDrag?.(); stopBoardDrag = undefined;
+      ambient?.close(); ambient = undefined; cloudSync = undefined; root.replaceChildren();
+    }
     function show(view) {
       close();
       root.dataset.view = view;
