@@ -8,6 +8,7 @@
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   let deviceState = 'checking', echoed = false;
+  let confirmation;
   const narrow = matchMedia('(max-width: 700px)');
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -49,13 +50,29 @@
     finally { buttons.forEach(button => { button.disabled = false; }); busy = false; }
   }
 
-  function approve(title, description) {
-    if (dialog.open) return Promise.resolve(false);
+  function resolveConfirmation(accepted) {
+    const resolve = confirmation;
+    confirmation = null;
+    if (dialog.open) dialog.close(accepted ? 'yes' : 'cancel');
+    resolve?.(accepted);
+  }
+  dialog.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    resolveConfirmation(event.submitter?.value === 'yes');
+  });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    resolveConfirmation(false);
+  });
+  dialog.addEventListener('close', () => { if (!dialog.open && confirmation) resolveConfirmation(false); });
+  function approve(title, description, action = 'Continue') {
+    if (dialog.open || confirmation) return Promise.resolve(false);
     $('confirm-title').textContent = title;
     $('confirm-copy').textContent = description;
+    $('confirm-yes').textContent = action;
     dialog.returnValue = 'cancel';
     dialog.showModal();
-    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true }));
+    return new Promise(resolve => { confirmation = resolve; });
   }
   const leave = () => isDirty() ? approve('Leave this draft?', 'Your unsaved edits will be lost.') : Promise.resolve(true);
 
@@ -606,7 +623,8 @@
       return;
     }
     if (cloud && !(await approve('Send this excerpt to Cloud AI?',
-      'Only the text in the assistant field will go to Cloudflare Workers AI for editing. Your vault, other entries, and passphrase stay here.'))) return;
+      'Only the text in the assistant field will go to Cloudflare Workers AI for editing. Your vault, other entries, and passphrase stay here.',
+      'Send excerpt'))) return;
     if (busy || draftRequest || !$('assistant-panel').open) return;
     const controller = new AbortController();
     draftRequest = controller;
