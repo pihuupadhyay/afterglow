@@ -16,9 +16,11 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 
 - Write, edit, search, and delete entries on a date-based timeline. Add your own mood and tags.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.
+- The editor keeps date, mood, and tags under **Entry details**. On phones, use **Browse entries** to open the index without losing space on the writing page.
 - Open **Writing assistant** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in with a passphrase for this browser’s vault; this is not an online account. Export encrypted backups and restore one in a browser without an existing Stillroom vault.
+- The sign-in illustration is drawn in SVG, with CSS-only motion. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works
 

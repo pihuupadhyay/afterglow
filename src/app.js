@@ -7,6 +7,8 @@
   const fields = ['date', 'mood', 'title', 'body', 'tags'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
   let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
+  const narrow = matchMedia('(max-width: 700px)');
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const longDate = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const weekdayDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -74,10 +76,8 @@
     $('export').hidden = mode !== 'unlocked';
     $('vault-control').hidden = !active;
     $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
-    $('edition').textContent = mode === 'sample' ? 'THE SAMPLE JOURNAL' : 'YOUR LOCAL JOURNAL';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
-    $('context').textContent = mode === 'sample' ? 'This notebook is fictional. Changes here disappear when you leave the sample.'
-      : mode === 'unlocked' ? 'Unlocked on this device. Lock the vault when you step away.' : '';
+    $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? 'Private vault · Unlocked' : '';
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
   }
 
@@ -132,6 +132,7 @@
     $('vault-form').reset();
     $('filter').value = '';
     calendarDate = StillroomThreads.browse(entries)[0]?.date ?? today();
+    $('entry-index').open = !narrow.matches;
     tell();
     fill(StillroomThreads.browse(entries)[0] ?? null);
     refreshContext();
@@ -143,6 +144,7 @@
       body: entry?.body ?? '', mood: entry?.mood ?? '', tags: entry?.tags.join(', ') ?? '' };
     for (const name of fields) $(name).value = values[name];
     basis = JSON.stringify(line());
+    $('entry-details').open = false;
     $('edit-title').textContent = entry ? 'On the page' : 'A new entry';
     $('entry-meta').textContent = dayLabel(values.date);
     $('delete').hidden = !entry;
@@ -248,6 +250,7 @@
       button.append(date, text, dot);
       button.addEventListener('click', async () => {
         if (busy || entry.id === selected || !(await leave()) || busy) return;
+        if (narrow.matches) $('entry-index').open = false;
         tell(); fill(entry); $('title').focus();
       });
       rows.push(button);
@@ -266,7 +269,13 @@
     for (const { tag, count } of index.topics.slice(0, 12)) {
       const button = element('button', `${tag} · ${count}`, 'quiet');
       button.type = 'button';
-      button.addEventListener('click', () => { setView('journal'); $('filter').value = tag; renderTimeline(); $('filter').focus(); });
+      button.addEventListener('click', () => {
+        setView('journal');
+        $('entry-index').open = true;
+        $('filter').value = tag;
+        renderTimeline();
+        $('filter').focus();
+      });
       topics.append(button);
     }
     $('tag-summary').replaceChildren(...(index.topics.length ? [element('h3', 'Recurring tags'), topics] : []));
@@ -347,6 +356,7 @@
   });
   $('new').addEventListener('click', async () => {
     if (busy || !(await leave()) || busy) return;
+    if (narrow.matches) $('entry-index').open = false;
     tell(); fill(null); $('title').focus();
   });
   $('write-today').addEventListener('click', async () => {
@@ -385,6 +395,22 @@
   $('calendar-write').addEventListener('click', () => openPage(null, calendarDate));
   $('filter').addEventListener('input', renderTimeline);
   $('body').addEventListener('input', wordCount);
+  $('date').addEventListener('invalid', () => { $('entry-details').open = true; });
+  narrow.addEventListener('change', () => { $('entry-index').open = !narrow.matches; });
+  let paused = false;
+  try { paused = sessionStorage.getItem('stillroom.pause-motion') === 'yes'; } catch { /* Use the in-memory setting. */ }
+  function motionSetting() {
+    $('motion').hidden = lessMotion.matches;
+    document.documentElement.dataset.motion = paused || lessMotion.matches ? 'off' : 'on';
+    $('motion').textContent = paused ? 'Resume motion' : 'Pause motion';
+  }
+  $('motion').addEventListener('click', () => {
+    paused = !paused;
+    try { sessionStorage.setItem('stillroom.pause-motion', paused ? 'yes' : 'no'); } catch { /* Keep the current setting. */ }
+    motionSetting();
+  });
+  lessMotion.addEventListener('change', motionSetting);
+  motionSetting();
 
   function displayPrompt() {
     $('writing-prompt').textContent = StillroomAssistant.frames[promptIndex];
