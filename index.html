@@ -8,7 +8,7 @@
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=workspace-1"></script>
-  <link rel="stylesheet" href="style.css?v=quiet-1">
+  <link rel="stylesheet" href="style.css?v=sidebar-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -19,23 +19,40 @@
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
   <script defer src="src/workspace.js?v=quiet-1"></script>
-  <script defer src="src/app.js?v=quiet-1"></script>
+  <script defer src="src/app.js?v=sidebar-1"></script>
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="./index.html"><span class="seal" aria-hidden="true">✦</span> Stillroom</a>
+  <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14M13 9h4m-4 3h4m-4 3h3"/></svg>
+  </button>
+  <div id="sidebar-scrim" class="sidebar-scrim" aria-hidden="true" hidden></div>
+  <header class="top" id="app-sidebar">
+    <a class="brand" href="./index.html">
+      <span class="seal" aria-hidden="true">✦</span>
+      <span class="brand-type" data-word="Stillroom"><span>Stillroom</span></span>
+    </a>
     <nav id="tabs" aria-label="Journal views" hidden>
-      <button type="button" data-view="today" aria-pressed="true">Today</button>
-      <button type="button" data-view="journal" aria-pressed="false">Journal</button>
-      <button type="button" data-view="timeline" aria-pressed="false">Timeline</button>
-      <button type="button" data-view="calendar" aria-pressed="false">Calendar</button>
-      <button type="button" data-view="insights" aria-pressed="false">Insights</button>
-      <button type="button" data-view="people" aria-pressed="false">People</button>
-      <button type="button" data-view="threads" aria-pressed="false">Threads</button>
-      <button type="button" data-view="chat" aria-pressed="false">Journal chat</button>
-      <button type="button" data-view="search" aria-pressed="false">Search</button>
-      <button type="button" data-view="settings" aria-pressed="false">Settings</button>
+      <div class="nav-group" role="group" aria-labelledby="nav-write">
+        <p class="overline" id="nav-write">My space</p>
+        <button type="button" data-view="today" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg><span>Today</span></button>
+        <button type="button" data-view="journal" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5a1 1 0 0 1 1-1h12v16H7a2 2 0 0 1 0-4h11M8 4v12m3-7h4m-4 3h3"/></svg><span>Journal</span></button>
+        <button type="button" data-view="timeline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="5" rx="1.5"/><rect x="4" y="14" width="16" height="5" rx="1.5"/></svg><span>Timeline</span></button>
+        <button type="button" data-view="calendar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2"/></svg><span>Calendar</span></button>
+      </div>
+      <div class="nav-group" role="group" aria-labelledby="nav-look">
+        <p class="overline" id="nav-look">Look back</p>
+        <button type="button" data-view="insights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16v-4m5 4V9m5 7V5M5 9l5-4 4 1 5-3"/></svg><span>Insights</span></button>
+        <button type="button" data-view="people" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="2.5"/><circle cx="16" cy="9" r="2"/><path d="M4 18v-1a5 5 0 0 1 10 0v1zm10 0h6v-1a4 4 0 0 0-5-4"/></svg><span>People</span></button>
+        <button type="button" data-view="threads" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="m8 11 7-4m-7 6 7 4"/></svg><span>Threads</span></button>
+      </div>
+      <div class="nav-group" role="group" aria-labelledby="nav-tools">
+        <p class="overline" id="nav-tools">Tools</p>
+        <button type="button" data-view="chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h14v10H9l-5 4zM8 9h6m-6 3h4m8-4v11l-3-2"/></svg><span>Journal chat</span></button>
+        <button type="button" data-view="search" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><span>Search</span></button>
+        <button type="button" data-view="settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9M9 4v4m4 2v4M7 16v4"/></svg><span>Settings</span></button>
+      </div>
     </nav>
+    <p id="rail-status" class="rail-status fine" hidden></p>
     <div class="top-actions">
       <button class="quiet theme-toggle" type="button" id="theme-toggle" role="switch" aria-label="Day and Night theme" aria-checked="true">
         <svg viewBox="0 0 22 22" class="theme-icon" fill="none" aria-hidden="true"><path class="theme-moon" d="M13 3a8 8 0 1 0 6 11 7 7 0 0 1-6-11Z"/><circle class="theme-sun" cx="11" cy="11" r="4"/><path class="theme-sun" d="M11 2v2m0 14v2M2 11h2m14 0h2M5 5l1.4 1.4m9.2 9.2L17 17m0-12-1.4 1.4m-9.2 9.2L5 17"/></svg>

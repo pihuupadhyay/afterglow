@@ -14,7 +14,10 @@
   let entryListPreference;
   try { entryListPreference = sessionStorage.getItem('stillroom.entries-view'); } catch { /* Use the screen-size default. */ }
   const narrow = matchMedia('(max-width: 700px)');
+  const wideSidebar = matchMedia('(min-width: 1000px)');
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let desktopSidebar = true, mobileSidebar = false;
+  try { desktopSidebar = sessionStorage.getItem('stillroom.sidebar.v1') !== 'closed'; } catch { /* Use the desktop default. */ }
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const longDate = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const weekdayDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -89,8 +92,54 @@
     profileName = name;
   }
 
+  const notebookOpen = () => mode === 'sample' || mode === 'unlocked';
+  const sidebarOpen = () => wideSidebar.matches ? desktopSidebar : mobileSidebar;
+  function syncSidebar() {
+    const active = notebookOpen(), open = active && sidebarOpen();
+    const drawer = open && !wideSidebar.matches;
+    const toggle = $('sidebar-toggle'), sidebar = $('app-sidebar');
+    if (active && !open && sidebar.contains(document.activeElement)) toggle.focus();
+    document.body.dataset.sidebar = !active ? 'inactive' : open ? 'open' : 'closed';
+    toggle.hidden = !active;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Hide sidebar' : 'Show sidebar');
+    toggle.title = open ? 'Hide sidebar' : 'Show sidebar';
+    sidebar.inert = active && !open;
+    if (active && !open) sidebar.setAttribute('aria-hidden', 'true');
+    else sidebar.removeAttribute('aria-hidden');
+    $('sidebar-scrim').hidden = !drawer;
+    document.querySelector('main').inert = drawer;
+    document.querySelector('footer').inert = drawer;
+    $('rail-status').hidden = !active;
+    $('rail-status').textContent = mode === 'sample' ? 'Sample notebook · Session only' : 'Private notebook · Stored on this device';
+  }
+  function setSidebar(open, focus = true) {
+    if (!notebookOpen()) return;
+    if (wideSidebar.matches) {
+      desktopSidebar = open;
+      try { sessionStorage.setItem('stillroom.sidebar.v1', open ? 'open' : 'closed'); } catch { /* Keep the in-memory setting. */ }
+    } else mobileSidebar = open;
+    syncSidebar();
+    if (!focus) return;
+    if (open && !wideSidebar.matches) $('tabs').querySelector('[aria-pressed="true"]')?.focus();
+    else if (!open) $('sidebar-toggle').focus();
+  }
+  $('sidebar-toggle').addEventListener('click', () => setSidebar(!sidebarOpen()));
+  $('sidebar-scrim').addEventListener('click', () => setSidebar(false));
+  wideSidebar.addEventListener('change', () => { mobileSidebar = false; syncSidebar(); });
+  document.addEventListener('keydown', event => {
+    if (!notebookOpen() || wideSidebar.matches || !mobileSidebar || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape') { event.preventDefault(); setSidebar(false); return; }
+    if (event.key !== 'Tab') return;
+    const controls = [$('sidebar-toggle'), ...$('app-sidebar').querySelectorAll('button:not([disabled]), a[href]')]
+      .filter(el => el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  });
+
   function refreshContext() {
-    const active = mode === 'sample' || mode === 'unlocked';
+    const active = notebookOpen();
     document.body.dataset.surface = !active ? 'locked' : StillroomWorkspace.owned.has(view) ? 'workspace' : 'editor';
     document.body.dataset.view = active ? view : '';
     $('tabs').hidden = !active;
@@ -108,6 +157,7 @@
     $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? `${preferences.displayName || profileName} · Private notebook` : '';
     const navView = ['ambient', 'reminders'].includes(view) ? 'settings' : view;
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === navView));
+    syncSidebar();
   }
 
   function renderGate() {
@@ -159,6 +209,8 @@
     mode = stored === null ? 'create' : 'locked';
     gateChoice = stored === null ? 'signup' : 'signin';
     signupStep = 1;
+    mobileSidebar = false;
+    delete document.body.dataset.transition;
     session = null;
     StillroomCloud.attach(null);
     workspace?.reset();
@@ -198,6 +250,8 @@
 
   function showJournal(nextMode) {
     mode = nextMode;
+    mobileSidebar = false;
+    delete document.body.dataset.transition;
     StillroomCloud.attach(mode === 'unlocked' ? session?.account : null, mode === 'sample');
     preferences = StillroomVault.settings(mode === 'unlocked' ? session.settings : undefined);
     view = 'today';
@@ -440,6 +494,7 @@
   }
 
   function setView(next) {
+    delete document.body.dataset.transition;
     if (next !== 'journal') resetAssistant();
     if (!StillroomWorkspace.owned.has(next)) workspace?.close();
     view = next;
@@ -451,10 +506,21 @@
   }
 
   async function navigateView(next) {
-    if (!next || next === view || busy || !(await leave()) || busy) return;
+    if (!next || busy) return;
+    if (next === view) {
+      if (!wideSidebar.matches && mobileSidebar) setSidebar(false);
+      return;
+    }
+    if (!(await leave()) || busy) return;
+    const fromDrawer = !wideSidebar.matches && mobileSidebar;
+    if (fromDrawer) setSidebar(false, false);
     if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null, JSON.parse(basis).date);
     if (next === 'calendar' && $('date').value) calendarDate = $('date').value;
     setView(next);
+    if (fromDrawer && next !== 'search') {
+      const heading = StillroomWorkspace.owned.has(next) ? $('workspace').querySelector('h1') : $('desk-hero').querySelector('h1');
+      if (heading) { heading.tabIndex = -1; heading.focus(); }
+    }
   }
   $('tabs').addEventListener('click', event => { void navigateView(event.target.closest('button')?.dataset.view); });
   $('reveal').addEventListener('click', () => revealPassword($('password').type === 'password'));
@@ -502,7 +568,8 @@
     entries = next;
     session = opened.session;
     showJournal('unlocked');
-    $('quick-memory').focus();
+    document.body.dataset.transition = 'unlocked';
+    $('quick-memory').focus({ preventScroll: true });
   }
   $('vault-form').addEventListener('submit', event => {
     event.preventDefault();
