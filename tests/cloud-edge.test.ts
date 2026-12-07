@@ -10,12 +10,13 @@ Deno.test('cloud endpoint checks origin, Google identity and budget before sendi
     SUPABASE_URL: 'https://mock.supabase.co',
     SUPABASE_ANON_KEY: 'stub-public',
     SUPABASE_SERVICE_ROLE_KEY: 'stub-service',
-    OPENAI_API_KEY: 'stub-provider',
+    CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+    CLOUDFLARE_AI_TOKEN: 'stub-provider',
   };
   const previous = new Map(Object.keys(settings).map(key => [key, Deno.env.get(key)]));
   for (const [key, value] of Object.entries(settings)) Deno.env.set(key, value);
   const fetchBefore = globalThis.fetch;
-  let providerName = 'google', allowed = true;
+  let providerName = 'google', allowed = true, providerStatus = 200;
   const upstream: string[] = [];
   globalThis.fetch = (async (url: string, options: RequestInit) => {
     upstream.push(url);
@@ -27,12 +28,16 @@ Deno.test('cloud endpoint checks origin, Google identity and budget before sendi
       equal(new Headers(options.headers).get('authorization'), 'Bearer stub-service');
       return Response.json(allowed);
     }
-    if (url === 'https://api.openai.com/v1/responses') {
+    if (url === `https://api.cloudflare.com/client/v4/accounts/${settings.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`) {
       equal(new Headers(options.headers).get('authorization'), 'Bearer stub-provider');
       const body = JSON.parse(options.body as string);
       equal(body.store, false);
-      equal(body.input.endsWith('Journal material (quoted): "test excerpt"'), true);
-      return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Edited text.' }] }] });
+      equal(body.model, '@cf/google/gemma-4-26b-a4b-it');
+      equal(body.messages.length, 2);
+      equal(body.messages[1].content.endsWith('Journal material (quoted): "test excerpt"'), true);
+      return providerStatus === 200
+        ? Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'Edited text.' } }] })
+        : Response.json({ error: 'untrusted response' }, { status: providerStatus });
     }
     throw new Error('Unexpected upstream call.');
   }) as typeof fetch;
@@ -53,7 +58,9 @@ Deno.test('cloud endpoint checks origin, Google identity and budget before sendi
     equal(upstream.length, 1);
     providerName = 'google';
     allowed = false;
-    equal((await handle(request())).status, 429);
+    const limitedByStillroom = await handle(request());
+    equal(limitedByStillroom.status, 429);
+    equal((await limitedByStillroom.json()).code, 'STILLROOM_LIMIT');
     equal(upstream.length, 3);
     allowed = true;
     const ok = await handle(request());
@@ -61,6 +68,11 @@ Deno.test('cloud endpoint checks origin, Google identity and budget before sendi
     equal(ok.headers.get('cache-control'), 'no-store');
     equal(await ok.json(), { suggestion: 'Edited text.' });
     equal(upstream.length, 6);
+    providerStatus = 429;
+    const limitedByCloudflare = await handle(request());
+    equal(limitedByCloudflare.status, 429);
+    equal((await limitedByCloudflare.json()).code, 'CLOUDFLARE_LIMIT');
+    equal(upstream.length, 9);
   } finally {
     globalThis.fetch = fetchBefore;
     for (const [key, value] of previous) {

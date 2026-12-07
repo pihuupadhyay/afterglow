@@ -20,7 +20,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - Open **AI edit** to draft from notes, lightly polish a passage, or ask for starter questions. Suggestions never modify or save text unless you choose to use them.
 - Follow an entry’s matching tags and shared words in **Threads**. No sentiment inference or remote AI.
 - Sign in with a passphrase for this browser’s vault. Turn on a recovery key under **Vault settings** so you can reset that passphrase later, and back up the encrypted journal independently.
-- Optional Google sign-in and OpenAI editing use a [separate cloud connection](docs/cloud-setup.md). Turn those on by provisioning the documented backend. Google never holds the key to the local vault.
+- Optional Google sign-in and Cloudflare Workers AI editing use a [separate cloud connection](docs/cloud-setup.md). Google never holds the key to the local vault.
 - The sign-in illustration is drawn in SVG, with CSS-only motion. Use **Pause motion** in the footer, or enable reduced motion in your device settings.
 
 ## How it works

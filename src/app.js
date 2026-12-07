@@ -262,7 +262,7 @@
       : echoed || deviceState === 'checking' || deviceState === 'unavailable';
     $('ai-capability').textContent = cloud
       ? !StillroomCloud.enabled ? 'Cloud AI isn’t connected on this site yet.'
-        : StillroomCloud.signedIn() ? 'Cloud editing sends only the text below to OpenAI after you confirm.'
+        : StillroomCloud.signedIn() ? 'Cloud editing sends only the text below to Cloudflare Workers AI after you confirm.'
           : 'Connect Google to use Cloud AI.'
       : echoed ? 'This browser exposes a test model, not a working editor. Try Cloud AI or a writing prompt.'
         : deviceState === 'checking' ? 'Checking browser support…'
@@ -606,7 +606,7 @@
       return;
     }
     if (cloud && !(await approve('Send this excerpt to Cloud AI?',
-      'Only the text in the assistant field will go to OpenAI for editing. Your vault, other entries, and passphrase stay here.'))) return;
+      'Only the text in the assistant field will go to Cloudflare Workers AI for editing. Your vault, other entries, and passphrase stay here.'))) return;
     if (busy || draftRequest || !$('assistant-panel').open) return;
     const controller = new AbortController();
     draftRequest = controller;

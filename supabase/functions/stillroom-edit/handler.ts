@@ -48,8 +48,11 @@ export async function handle(request: Request) {
   const project = Deno.env.get('SUPABASE_URL');
   const publicKey = Deno.env.get('STILLROOM_SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY');
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const provider = Deno.env.get('OPENAI_API_KEY');
-  if (!project || !publicKey || !service || !provider) return reply(503, { error: 'Cloud AI isn’t configured.' });
+  const workersAccount = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
+  const workersToken = Deno.env.get('CLOUDFLARE_AI_TOKEN');
+  if (!project || !publicKey || !service || !workersAccount || !/^[a-f0-9]{32}$/i.test(workersAccount) || !workersToken) {
+    return reply(503, { error: 'Cloud AI isn’t configured.' });
+  }
 
   let body;
   try { body = await parseBody(request); }
@@ -72,28 +75,30 @@ export async function handle(request: Request) {
       body: JSON.stringify({ p_user: user.id }), signal: AbortSignal.timeout(4500),
     });
     if (!claim.ok) return reply(503, { error: 'Quota service unavailable.' });
-    if (await claim.json() !== true) return reply(429, { error: 'Daily cloud edit limit reached.' });
+    if (await claim.json() !== true) return reply(429, { code: 'STILLROOM_LIMIT', error: 'Daily cloud edit limit reached.' });
 
-    const edit = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST', headers: { ...headers, Authorization: `Bearer ${provider}` },
+    const edit = await fetch(`https://api.cloudflare.com/client/v4/accounts/${workersAccount}/ai/v1/chat/completions`, {
+      method: 'POST', headers: { ...headers, Authorization: `Bearer ${workersToken}` },
       signal: AbortSignal.timeout(18000),
       body: JSON.stringify({
-        model: 'gpt-4.1-mini',
-        instructions: instruction,
-        input: `${task}\nJournal material (quoted): ${notes ? JSON.stringify(notes) : '(none)'}`,
-        max_output_tokens: 1100,
+        model: '@cf/google/gemma-4-26b-a4b-it',
+        messages: [
+          { role: 'system', content: instruction },
+          { role: 'user', content: `${task}\nJournal material (quoted): ${notes ? JSON.stringify(notes) : '(none)'}` },
+        ],
+        max_completion_tokens: 1100,
+        temperature: 0.3,
+        stream: false,
         store: false,
       }),
     });
-    if (!edit.ok) return reply(edit.status === 429 ? 429 : 502, { error: 'Cloud editor unavailable.' });
+    if (edit.status === 429) return reply(429, { code: 'CLOUDFLARE_LIMIT', error: 'Cloudflare editing is temporarily limited.' });
+    if (!edit.ok) return reply(502, { error: 'Cloud editor unavailable.' });
     const payload = await edit.json();
-    const chunks: string[] = [];
-    for (const message of payload.output ?? []) {
-      if (message.type !== 'message') continue;
-      for (const part of message.content ?? []) if (part.type === 'output_text' && typeof part.text === 'string') chunks.push(part.text);
-    }
-    const suggestion = chunks.join('\n').trim().slice(0, 4800);
-    if (!suggestion || payload.status === 'incomplete') return reply(502, { error: 'No complete suggestion was returned.' });
+    const choice = payload.choices?.[0];
+    const content = choice?.message?.content;
+    const suggestion = typeof content === 'string' ? content.trim().slice(0, 4800) : '';
+    if (!suggestion || choice.finish_reason !== 'stop') return reply(502, { error: 'No complete suggestion was returned.' });
     return reply(200, { suggestion });
   } catch {
     // Never put excerpts, OAuth tokens or upstream error bodies in function logs.

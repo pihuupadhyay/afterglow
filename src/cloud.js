@@ -74,7 +74,11 @@ const StillroomCloud = (() => {
       expires = 0;
       throw new Error('Your Google connection expired. Sign in again.');
     }
-    if (response.status === 429) throw new Error('The cloud editing limit was reached. Try again later.');
+    if (response.status === 429) {
+      const { code } = await response.json().catch(() => ({}));
+      throw new Error(code === 'STILLROOM_LIMIT' ? 'Stillroom’s daily editing limit was reached.'
+        : 'Cloudflare is busy or its free daily allowance was reached. Try again later.');
+    }
     if (!response.ok) throw new Error('Cloud editing is temporarily unavailable. Your entry hasn’t changed.');
     return (await response.json()).suggestion;
   }
