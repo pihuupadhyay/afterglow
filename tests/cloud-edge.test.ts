@@ -33,6 +33,7 @@ Deno.test('cloud endpoint checks origin, Google identity and budget before sendi
       const body = JSON.parse(options.body as string);
       equal(body.store, false);
       equal(body.model, '@cf/google/gemma-4-26b-a4b-it');
+      equal(body.chat_template_kwargs.enable_thinking, false);
       equal(body.messages.length, 2);
       equal(body.messages[1].content.endsWith('Journal material (quoted): "test excerpt"'), true);
       return providerStatus === 200

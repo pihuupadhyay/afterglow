@@ -67,7 +67,7 @@ const StillroomCloud = (() => {
     if (!signedIn()) throw new Error('Connect Google before using cloud editing.');
     const response = await fetch(`${endpoint}/functions/v1/stillroom-edit`, {
       method: 'POST', headers: headers(access), body: JSON.stringify({ task, notes }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000)
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(37000)]) : AbortSignal.timeout(37000)
     });
     if (response.status === 401) {
       access = undefined;
@@ -79,6 +79,7 @@ const StillroomCloud = (() => {
       throw new Error(code === 'STILLROOM_LIMIT' ? 'Stillroom’s daily editing limit was reached.'
         : 'Cloudflare is busy or its free daily allowance was reached. Try again later.');
     }
+    if (response.status === 504) throw new Error('Cloud editing took too long. Try again with a shorter excerpt.');
     if (!response.ok) throw new Error('Cloud editing is temporarily unavailable. Your entry hasn’t changed.');
     return (await response.json()).suggestion;
   }

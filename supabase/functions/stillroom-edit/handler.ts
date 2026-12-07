@@ -79,7 +79,7 @@ export async function handle(request: Request) {
 
     const edit = await fetch(`https://api.cloudflare.com/client/v4/accounts/${workersAccount}/ai/v1/chat/completions`, {
       method: 'POST', headers: { ...headers, Authorization: `Bearer ${workersToken}` },
-      signal: AbortSignal.timeout(18000),
+      signal: AbortSignal.timeout(24000),
       body: JSON.stringify({
         model: '@cf/google/gemma-4-26b-a4b-it',
         messages: [
@@ -87,6 +87,7 @@ export async function handle(request: Request) {
           { role: 'user', content: `${task}\nJournal material (quoted): ${notes ? JSON.stringify(notes) : '(none)'}` },
         ],
         max_completion_tokens: 1100,
+        chat_template_kwargs: { enable_thinking: false },
         temperature: 0.3,
         stream: false,
         store: false,
@@ -100,8 +101,11 @@ export async function handle(request: Request) {
     const suggestion = typeof content === 'string' ? content.trim().slice(0, 4800) : '';
     if (!suggestion || choice.finish_reason !== 'stop') return reply(502, { error: 'No complete suggestion was returned.' });
     return reply(200, { suggestion });
-  } catch {
+  } catch (error) {
     // Never put excerpts, OAuth tokens or upstream error bodies in function logs.
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      return reply(504, { code: 'CLOUD_TIMEOUT', error: 'Cloud editing took too long.' });
+    }
     return reply(502, { error: 'Cloud editor unavailable.' });
   }
 }
