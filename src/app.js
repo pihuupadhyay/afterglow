@@ -6,8 +6,11 @@
   const notice = $('notice'), dialog = $('confirm');
   const fields = ['date', 'mood', 'title', 'body', 'tags'];
   let stored = null, session = null, entries = [], selected = null, basis = '', view = 'journal', mode = 'sample', busy = false;
+  let calendarDate = today(), draftRequest, suggestion = '', promptIndex = 0;
   const month = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const longDate = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const weekdayDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const weekdayShort = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
   const dayLabel = date => longDate.format(new Date(`${date}T00:00:00Z`));
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   function element(tag, content, className) {
@@ -27,8 +30,11 @@
   const isDirty = () => (mode === 'sample' || mode === 'unlocked') && JSON.stringify(line()) !== basis;
 
   function tell(message = '', error = false) {
-    notice.textContent = message;
-    notice.classList.toggle('error', error);
+    const inGate = mode === 'create' || mode === 'locked';
+    const target = inGate ? $('auth-status') : notice;
+    (inGate ? notice : $('auth-status')).textContent = '';
+    target.textContent = message;
+    target.classList.toggle('error', error);
   }
 
   async function run(work) {
@@ -61,35 +67,47 @@
     const active = mode === 'sample' || mode === 'unlocked';
     $('tabs').hidden = !active;
     $('gate').hidden = active;
+    $('desk-hero').hidden = !active;
     $('journal').hidden = !active || view !== 'journal';
     $('threads').hidden = !active || view !== 'threads';
+    $('calendar').hidden = !active || view !== 'calendar';
     $('export').hidden = mode !== 'unlocked';
     $('vault-control').hidden = !active;
-    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : stored ? 'Unlock vault' : 'Private vault';
+    $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
     $('edition').textContent = mode === 'sample' ? 'THE SAMPLE JOURNAL' : 'YOUR LOCAL JOURNAL';
-    $('context').textContent = mode === 'sample' ? 'You’re reading a fictional journal. Try writing here, or open a private vault to keep your own entries.'
+    $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
+    $('context').textContent = mode === 'sample' ? 'This notebook is fictional. Changes here disappear when you leave the sample.'
       : mode === 'unlocked' ? 'Unlocked on this device. Lock the vault when you step away.' : '';
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
   }
 
   function renderGate() {
     const creating = mode === 'create';
-    $('vault-title').textContent = creating ? 'Start a private journal' : 'Unlock your journal';
-    $('vault-description').textContent = creating ? 'Choose a long passphrase you won’t forget, or select a Stillroom backup and enter its original passphrase.'
-      : 'Enter your passphrase to open the journal stored in this browser.';
+    $('vault-title').textContent = creating ? 'Start your journal' : 'Sign in to Stillroom';
+    $('vault-description').textContent = creating ? 'Set a passphrase to create your local vault. Use at least 12 characters.'
+      : 'Welcome back. Enter your passphrase to open the journal on this device.';
     $('password').autocomplete = creating && !$('backup').files.length ? 'new-password' : 'current-password';
     $('repeat').hidden = !creating || Boolean($('backup').files.length);
     $('repeat-label').hidden = $('repeat').hidden;
     $('restore').hidden = !creating;
-    $('vault-submit').textContent = !creating ? 'Unlock' : $('backup').files.length ? 'Restore backup' : 'Create vault';
+    $('vault-submit').textContent = !creating ? 'Sign in' : $('backup').files.length ? 'Restore backup' : 'Create vault';
   }
 
-  function goToVault() {
+  function revealPassword(show) {
+    for (const id of ['password', 'repeat']) $(id).type = show ? 'text' : 'password';
+    $('reveal').setAttribute('aria-pressed', String(show));
+    $('reveal').textContent = show ? 'Hide' : 'Show';
+    $('reveal').setAttribute('aria-label', show ? 'Hide passphrases' : 'Show passphrases');
+  }
+
+  function goToVault(focus = true) {
     mode = stored === null ? 'create' : 'locked';
     session = null;
     entries = [];
     $('filter').value = '';
     $('vault-form').reset();
+    $('restore').open = false;
+    revealPassword(false);
     fill(null);
     $('entries').replaceChildren();
     $('anchor').replaceChildren();
@@ -98,11 +116,14 @@
     $('tag-summary').replaceChildren();
     $('thread-title').textContent = 'What comes back';
     $('thread-note').textContent = '';
+    $('calendar-entries').replaceChildren();
+    $('calendar-days').replaceChildren();
+    $('calendar-day-title').textContent = '';
     dialog.returnValue = 'cancel';
     tell();
     renderGate();
     refreshContext();
-    $('password').focus();
+    if (focus) $('password').focus();
   }
 
   function showJournal(nextMode) {
@@ -110,26 +131,101 @@
     view = 'journal';
     $('vault-form').reset();
     $('filter').value = '';
+    calendarDate = StillroomThreads.browse(entries)[0]?.date ?? today();
     tell();
     fill(StillroomThreads.browse(entries)[0] ?? null);
     refreshContext();
   }
 
-  function fill(entry) {
+  function fill(entry, date = today()) {
     selected = entry?.id ?? null;
-    const values = { date: entry?.date ?? today(), title: entry?.title ?? '',
+    const values = { date: entry?.date ?? date, title: entry?.title ?? '',
       body: entry?.body ?? '', mood: entry?.mood ?? '', tags: entry?.tags.join(', ') ?? '' };
     for (const name of fields) $(name).value = values[name];
     basis = JSON.stringify(line());
     $('edit-title').textContent = entry ? 'On the page' : 'A new entry';
-    $('entry-meta').textContent = entry ? dayLabel(entry.date) : 'A FRESH PAGE';
+    $('entry-meta').textContent = dayLabel(values.date);
     $('delete').hidden = !entry;
     wordCount();
+    resetAssistant();
     if (mode === 'sample' || mode === 'unlocked') renderTimeline();
   }
 
   function wordCount() {
     $('words').textContent = plural(StillroomThreads.tokens($('body').value).length, 'word');
+  }
+
+  function renderCalendar(focusDay = false) {
+    const days = StillroomCalendar.indexDays(StillroomThreads.browse(entries));
+    const visible = StillroomCalendar.monthGrid(calendarDate);
+    const prefix = calendarDate.slice(0, 7);
+    const now = today();
+    $('calendar-month').textContent = month.format(new Date(`${prefix}-01T00:00:00Z`));
+    $('month-prev').disabled = prefix === StillroomCalendar.MIN.slice(0, 7);
+    $('month-next').disabled = prefix === StillroomCalendar.MAX.slice(0, 7);
+    $('calendar-days').replaceChildren(...visible.map(date => {
+      if (!date) return element('span', '', 'empty-day');
+      const rows = days.get(date) ?? [];
+      const button = element('button', undefined, `day-button${rows.length ? ' has-entry' : ''}`);
+      button.type = 'button';
+      button.dataset.date = date;
+      button.tabIndex = date === calendarDate ? 0 : -1;
+      button.setAttribute('aria-pressed', String(date === calendarDate));
+      if (date === now) button.setAttribute('aria-current', 'date');
+      button.setAttribute('aria-label', `${dayLabel(date)}, ${rows.length === 1 ? '1 entry' : rows.length ? `${rows.length} entries` : 'no entries'}`);
+      button.append(element('span', String(Number(date.slice(-2)))));
+      if (rows.length) {
+        const marks = element('span', undefined, 'day-marks');
+        marks.setAttribute('aria-hidden', 'true');
+        for (const { mood } of rows.slice(0, 3)) marks.append(element('i', '', `mood mood-${mood || 'unset'}`));
+        button.append(marks);
+      }
+      return button;
+    }));
+    const writtenDays = visible.filter(date => days.has(date)).length;
+    $('calendar-summary').textContent = `You wrote on ${plural(writtenDays, 'day')} this month. Dots mark days with entries.`;
+    $('calendar-day-label').textContent = calendarDate === now ? 'TODAY' : 'ON THIS DAY';
+    $('calendar-day-title').textContent = weekdayDate.format(new Date(`${calendarDate}T00:00:00Z`));
+    const dayEntries = days.get(calendarDate) ?? [];
+    $('calendar-day-note').textContent = dayEntries.length ? 'Open an entry or add another for this date.' : 'A blank page, if you want one.';
+    $('calendar-entries').replaceChildren(...dayEntries.map(entry => {
+      const li = element('li'), button = element('button', entry.title, 'thread-link');
+      button.type = 'button';
+      button.addEventListener('click', () => openPage(entry, entry.date));
+      li.append(button, element('p', entry.mood || 'No mood set', 'fine'));
+      return li;
+    }));
+    if (focusDay) $('calendar-days').querySelector('[aria-pressed="true"]')?.focus();
+  }
+
+  function openPage(entry, date) {
+    calendarDate = entry?.date ?? date;
+    setView('journal');
+    fill(entry, date);
+    $(entry ? 'body' : 'title').focus();
+  }
+
+  function moveCalendar(date, focusDay = false) {
+    calendarDate = date;
+    renderCalendar(focusDay);
+  }
+
+  function assistantStatus(message, isError = false) {
+    $('ai-status').textContent = message;
+    $('ai-status').classList.toggle('error', isError);
+  }
+
+  function resetAssistant() {
+    draftRequest?.abort();
+    draftRequest = null;
+    suggestion = '';
+    $('assistant-panel').open = false;
+    $('ai-context').value = '';
+    $('ai-output').textContent = '';
+    $('ai-result').hidden = true;
+    $('ai-stop').hidden = true;
+    $('ai-generate').disabled = false;
+    assistantStatus('');
   }
 
   function renderTimeline() {
@@ -197,18 +293,22 @@
   }
 
   function setView(next) {
+    if (next !== 'journal') resetAssistant();
     view = next;
     refreshContext();
     tell();
     if (next === 'threads') renderThreads();
+    if (next === 'calendar') renderCalendar();
   }
 
   $('tabs').addEventListener('click', async event => {
     const next = event.target.closest('button')?.dataset.view;
     if (!next || next === view || busy || !(await leave()) || busy) return;
-    if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null);
+    if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null, JSON.parse(basis).date);
+    if (next === 'calendar' && $('date').value) calendarDate = $('date').value;
     setView(next);
   });
+  $('reveal').addEventListener('click', () => revealPassword($('password').type === 'password'));
   $('vault-control').addEventListener('click', async () => { if (!busy && await leave() && !busy) goToVault(); });
   $('return').addEventListener('click', () => {
     if (busy) return;
@@ -249,8 +349,134 @@
     if (busy || !(await leave()) || busy) return;
     tell(); fill(null); $('title').focus();
   });
+  $('write-today').addEventListener('click', async () => {
+    if (busy || !(await leave()) || busy) return;
+    const date = today();
+    const matching = entries.filter(entry => entry.date === date);
+    if (matching.length > 1) {
+      fill(matching[0]);
+      calendarDate = date;
+      setView('calendar');
+      $('calendar-days').querySelector('[aria-pressed="true"]')?.focus();
+    } else openPage(matching[0], date);
+  });
+  for (let i = 0; i < 7; i++) {
+    $('weekdays').append(element('span', weekdayShort.format(new Date(Date.UTC(2024, 0, 1 + i)))));
+  }
+  $('calendar-days').addEventListener('click', event => {
+    const date = event.target.closest('button')?.dataset.date;
+    if (date) moveCalendar(date, true);
+  });
+  $('calendar-days').addEventListener('keydown', event => {
+    const date = event.target.closest('button')?.dataset.date;
+    if (!date || event.altKey || event.ctrlKey || event.metaKey) return;
+    const shifts = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+      Home: -StillroomCalendar.weekday(date), End: 6 - StillroomCalendar.weekday(date) };
+    let target;
+    if (Object.hasOwn(shifts, event.key)) target = StillroomCalendar.shiftDay(date, shifts[event.key]);
+    else if (event.key === 'PageUp' || event.key === 'PageDown') target = StillroomCalendar.shiftMonth(date, event.key === 'PageUp' ? -1 : 1);
+    if (!target) return;
+    event.preventDefault();
+    moveCalendar(target, true);
+  });
+  $('month-prev').addEventListener('click', () => moveCalendar(StillroomCalendar.shiftMonth(calendarDate, -1)));
+  $('month-next').addEventListener('click', () => moveCalendar(StillroomCalendar.shiftMonth(calendarDate, 1)));
+  $('calendar-today').addEventListener('click', () => moveCalendar(today(), true));
+  $('calendar-write').addEventListener('click', () => openPage(null, calendarDate));
   $('filter').addEventListener('input', renderTimeline);
   $('body').addEventListener('input', wordCount);
+
+  function displayPrompt() {
+    $('writing-prompt').textContent = StillroomAssistant.frames[promptIndex];
+  }
+  promptIndex = Number(today().slice(-2)) % StillroomAssistant.frames.length;
+  displayPrompt();
+  $('another-prompt').addEventListener('click', () => {
+    promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
+    displayPrompt();
+  });
+  $('assistant-panel').addEventListener('toggle', async () => {
+    if (!$('assistant-panel').open) {
+      draftRequest?.abort();
+      return;
+    }
+    const state = await StillroomAssistant.availability();
+    if (!$('assistant-panel').open) return;
+    $('ai-controls').hidden = state === 'unavailable';
+    $('ai-capability').textContent = state === 'unavailable'
+      ? 'On-device AI isn’t available here. The prompts below work in any browser.'
+      : state === 'available' ? 'Suggestions run on this device. Only the notes you put below are used.'
+        : 'Your browser can download the AI model when you first generate. Your notes stay on this device.';
+  });
+  $('ai-use-entry').addEventListener('click', () => {
+    const body = $('body').value;
+    if (body.length > StillroomAssistant.maxInput) {
+      assistantStatus('This entry is longer than 2,200 characters. Paste a shorter passage instead.', true);
+      return;
+    }
+    $('ai-context').value = body;
+    $('ai-context').focus();
+    assistantStatus(body ? 'Entry copied into the assistant field. Nothing has run yet.' : 'The entry is still blank.');
+  });
+  $('ai-stop').addEventListener('click', () => draftRequest?.abort());
+  $('ai-generate').addEventListener('click', async () => {
+    if (busy || draftRequest) return;
+    const kind = $('ai-task').value;
+    const controller = new AbortController();
+    draftRequest = controller;
+    suggestion = '';
+    $('ai-output').textContent = '';
+    $('ai-result').hidden = true;
+    $('ai-generate').disabled = true;
+    $('ai-stop').hidden = false;
+    assistantStatus('Working on a suggestion…');
+    try {
+      const result = await StillroomAssistant.generate(kind, $('ai-context').value, {
+        signal: controller.signal,
+        progress: percent => {
+          if (draftRequest === controller && Number.isFinite(percent)) assistantStatus(`Downloading the on-device model… ${percent}%`);
+        }
+      });
+      if (draftRequest !== controller || controller.signal.aborted) return;
+      suggestion = result;
+      $('ai-output').textContent = result;
+      $('ai-result').hidden = false;
+      $('ai-apply').hidden = kind === 'start';
+      assistantStatus('Suggestion ready. Nothing was added to your entry.');
+    } catch (error) {
+      if (draftRequest === controller) {
+        assistantStatus(controller.signal.aborted ? 'Suggestion stopped.' : (error.name === 'QuotaExceededError'
+          ? 'The on-device model couldn’t fit this passage. Try fewer notes.' : error.message || 'Could not generate a suggestion.'), !controller.signal.aborted);
+      }
+    } finally {
+      if (draftRequest === controller) {
+        draftRequest = null;
+        $('ai-generate').disabled = false;
+        $('ai-stop').hidden = true;
+      }
+    }
+  });
+  function insertSuggestion(text) {
+    if (text.length > $('body').maxLength) {
+      assistantStatus('The resulting entry would be longer than 12,000 characters. Shorten the draft first.', true);
+      return;
+    }
+    $('body').value = text;
+    wordCount();
+    $('body').focus();
+    assistantStatus('Added to the editor. Review it, then save if you want to keep it.');
+  }
+  $('ai-append').addEventListener('click', () => {
+    if (busy || !suggestion) return;
+    const body = $('body').value.trimEnd();
+    insertSuggestion(body ? `${body}\n\n${suggestion}` : suggestion);
+  });
+  $('ai-replace').addEventListener('click', async () => {
+    if (busy || !suggestion) return;
+    const replacement = suggestion;
+    if ($('body').value && !(await approve('Replace the entry text?', 'This replaces the text in the editor, not the saved entry. You can still leave without saving.'))) return;
+    if (!busy && replacement === suggestion) insertSuggestion(replacement);
+  });
   $('entry-form').addEventListener('submit', event => {
     event.preventDefault();
     run(async () => {
@@ -261,6 +487,7 @@
       const next = StillroomThreads.validateEntries([...entries.filter(entry => entry.id !== id), item]);
       if (mode === 'unlocked') persist(await StillroomVault.seal(session, next));
       entries = next;
+      calendarDate = item.date;
       fill(item);
       tell(mode === 'sample' ? 'Saved in this sample session only.' : 'Saved in the encrypted vault.');
     });
@@ -294,9 +521,5 @@
   });
 
   try { stored = localStorage.getItem(storeKey); } catch { /* The sample still works without storage. */ }
-  if (stored !== null) goToVault();
-  else {
-    entries = StillroomThreads.validateEntries(StillroomSample);
-    showJournal('sample');
-  }
+  goToVault(false);
 })();

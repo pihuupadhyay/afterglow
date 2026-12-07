@@ -11,35 +11,44 @@
   <script defer src="src/threads.js"></script>
   <script defer src="src/vault.js"></script>
   <script defer src="src/sample.js"></script>
+  <script defer src="src/calendar.js"></script>
+  <script defer src="src/assistant.js"></script>
   <script defer src="src/app.js"></script>
 </head>
 <body>
   <header class="top">
     <a class="brand" href="./index.html"><span class="seal" aria-hidden="true">✦</span> Stillroom</a>
-    <nav id="tabs" aria-label="Journal views"><button type="button" data-view="journal" aria-pressed="true">Journal</button><button type="button" data-view="threads" aria-pressed="false">Threads</button></nav>
-    <button class="quiet" type="button" id="vault-control">Private vault</button>
+    <nav id="tabs" aria-label="Journal views" hidden><button type="button" data-view="journal" aria-pressed="true">Journal</button><button type="button" data-view="calendar" aria-pressed="false">Calendar</button><button type="button" data-view="threads" aria-pressed="false">Threads</button></nav>
+    <button class="quiet" type="button" id="vault-control" hidden>Sign in</button>
   </header>
   <main class="wrap">
-    <section class="hero">
+    <section class="hero" id="desk-hero" hidden>
       <div><p class="overline" id="edition">THE SAMPLE JOURNAL</p><h1>A place for what stays.</h1><p>Write a little. Come back when the details have had time to settle.</p></div>
-      <div class="orbit" aria-hidden="true">
-        <svg viewBox="0 0 220 132"><circle cx="110" cy="66" r="48"/><circle cx="110" cy="66" r="62"/><ellipse cx="110" cy="66" rx="97" ry="32" transform="rotate(-18 110 66)"/><path d="M110 44v44M88 66h44"/><circle class="core" cx="110" cy="66" r="6"/><circle class="star" cx="51" cy="39" r="3"/><circle class="star" cx="177" cy="72" r="2.6"/><circle class="star" cx="89" cy="107" r="2"/></svg>
-      </div>
+      <button id="write-today" type="button" class="today-card"><span class="overline">TODAY</span><strong id="today-label"></strong><span>Open today’s page <span aria-hidden="true">↗</span></span></button>
     </section>
     <p class="banner" id="context"></p>
     <p id="notice" role="status" class="notice"></p>
-    <section id="gate" class="gate card" aria-labelledby="vault-title" hidden>
-      <p class="overline">LOCAL VAULT</p><h2 id="vault-title"></h2><p id="vault-description" class="muted"></p>
-      <form id="vault-form">
-        <label for="password">Passphrase</label><input id="password" type="password" maxlength="256" required autocomplete="current-password">
-        <label for="repeat" id="repeat-label" hidden>Confirm passphrase</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
-        <div id="restore" hidden><label for="backup">Restore an encrypted backup instead</label><input id="backup" type="file" accept=".json,application/json"></div>
-        <div class="actions"><button id="vault-submit" class="primary">Unlock</button><button id="return" type="button" class="quiet">Back to sample</button></div>
-      </form>
-      <p class="fine">No account or recovery service. Your entries are encrypted when stored, but visible to anyone who can access an unlocked tab. Clearing site data removes the local vault.</p>
+    <section id="gate" class="gate" aria-labelledby="vault-title">
+      <div class="welcome">
+        <div class="orbit" aria-hidden="true">
+          <svg viewBox="0 0 220 132"><circle cx="110" cy="66" r="48"/><circle cx="110" cy="66" r="62"/><ellipse cx="110" cy="66" rx="97" ry="32" transform="rotate(-18 110 66)"/><path d="M110 44v44M88 66h44"/><circle class="core" cx="110" cy="66" r="6"/><circle class="star" cx="51" cy="39" r="3"/><circle class="star" cx="177" cy="72" r="2.6"/><circle class="star" cx="89" cy="107" r="2"/></svg>
+        </div>
+        <p class="overline">STILLROOM / PRIVATE JOURNAL</p><p class="welcome-title">Some things are worth keeping.</p><p>One page for each day. A little room to find the words.</p>
+      </div>
+      <div class="card auth">
+        <p class="overline">ON THIS DEVICE</p><h1 id="vault-title">Sign in</h1><p id="vault-description" class="muted"></p>
+        <form id="vault-form">
+          <label for="password">Passphrase</label><div class="password-row"><input id="password" type="password" maxlength="256" required autocomplete="current-password"><button id="reveal" type="button" class="quiet" aria-controls="password repeat" aria-pressed="false">Show</button></div>
+          <label for="repeat" id="repeat-label" hidden>Confirm passphrase</label><input id="repeat" type="password" maxlength="256" autocomplete="new-password" hidden>
+          <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a Stillroom backup</label><input id="backup" type="file" accept=".json,application/json"></details>
+          <p id="auth-status" role="status" class="notice"></p>
+          <div class="actions"><button id="vault-submit" class="primary">Sign in</button><button id="return" type="button" class="quiet">Explore sample</button></div>
+        </form>
+        <p class="fine">This signs you into a vault in this browser, not a cloud account. We can’t recover a forgotten passphrase. Back up the vault before clearing site data.</p>
+      </div>
     </section>
 
-    <section class="journal layout" id="journal" aria-label="Journal">
+    <section class="journal layout" id="journal" aria-label="Journal" hidden>
       <aside class="card timeline">
         <div class="sectionhead"><div><p class="overline">THE NOTEBOOK</p><h2>Entries</h2></div><button class="quiet" id="new" type="button">+ New entry</button></div>
         <label for="filter" class="sr-only">Find an entry</label><input id="filter" type="search" placeholder="Find a word or tag…" autocomplete="off">
@@ -57,7 +66,32 @@
           <label for="tags">Tags <span class="fine">(comma separated)</span></label><input id="tags" maxlength="250" placeholder="e.g. family, kitchen, rain">
           <div class="actions end"><span class="fine" id="words"></span><button id="delete" type="button" class="quiet">Delete entry</button><button class="primary" type="submit">Save entry</button></div>
         </form>
+        <details id="assistant-panel" class="assistant">
+          <summary><span class="assistant-star" aria-hidden="true">✦</span> Writing assistant <span class="assistant-tag">On-device AI</span></summary>
+          <p class="muted" id="ai-capability">Checking browser support…</p>
+          <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
+          <div id="ai-controls" hidden>
+            <label for="ai-task">What would help?</label><select id="ai-task"><option value="start">Give me questions to start</option><option value="draft">Turn notes into a first draft</option><option value="polish">Lightly edit a passage</option></select>
+            <label for="ai-context">Notes for the assistant <span class="fine">(up to 2,200 characters)</span></label><textarea id="ai-context" maxlength="2200" rows="3" placeholder="A few details, or a passage you want to work on…" autocomplete="off"></textarea>
+            <div class="actions"><button id="ai-use-entry" type="button" class="quiet">Copy entry text here</button><button id="ai-generate" type="button" class="primary">Generate suggestion</button><button id="ai-stop" type="button" class="quiet" hidden>Stop</button></div>
+            <p id="ai-status" class="notice" role="status"></p>
+            <div id="ai-result" class="ai-result" hidden><h3>Suggestion</h3><p id="ai-output"></p><div id="ai-apply" class="actions" hidden><button type="button" id="ai-append" class="quiet">Add to draft</button><button type="button" id="ai-replace" class="quiet">Replace entry text</button></div></div>
+          </div>
+        </details>
       </article>
+    </section>
+
+    <section id="calendar" class="layout calendar-layout" aria-label="Writing calendar" hidden>
+      <article class="card calendar-board">
+        <div class="sectionhead calendar-head"><div><p class="overline">ONE DAY AT A TIME</p><h2 id="calendar-month" aria-live="polite"></h2></div><div class="calendar-nav"><button type="button" class="quiet" id="month-prev" aria-label="Previous month">‹</button><button type="button" class="quiet" id="calendar-today">Today</button><button type="button" class="quiet" id="month-next" aria-label="Next month">›</button></div></div>
+        <div id="weekdays" class="month-grid weekdays" aria-hidden="true"></div>
+        <div id="calendar-days" class="month-grid" role="group" aria-label="Days of the month"></div>
+        <p class="fine" id="calendar-summary"></p>
+      </article>
+      <aside class="card calendar-day" aria-labelledby="calendar-day-title">
+        <p class="overline" id="calendar-day-label">ON THIS DAY</p><h2 id="calendar-day-title"></h2><p class="muted" id="calendar-day-note"></p><ul id="calendar-entries"></ul>
+        <button id="calendar-write" type="button" class="primary">Write for this day</button>
+      </aside>
     </section>
 
     <section class="threads layout" id="threads" aria-label="Threads" hidden>
@@ -65,7 +99,7 @@
       <article class="card thread-main"><p class="overline">BETWEEN THE PAGES</p><h2 id="thread-title">What comes back</h2><p id="thread-note" class="muted"></p><ul id="thread-list"></ul></article>
     </section>
   </main>
-  <footer class="wrap foot"><span>Stillroom</span><span>Local storage only · No microphone, analytics, or AI service.</span></footer>
+  <footer class="wrap foot"><span>Stillroom</span><span>Local vault · No uploads or analytics.</span></footer>
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><form method="dialog"><h2 id="confirm-title">Leave this draft?</h2><p id="confirm-copy"></p><div class="actions"><button class="quiet" value="cancel">Cancel</button><button class="primary" value="yes">Continue</button></div></form></dialog>
 </body>
 </html>
