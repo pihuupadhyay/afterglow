@@ -8,7 +8,7 @@
   <title>Afterglow — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=afterglow-2">
+  <link rel="stylesheet" href="style.css?v=pearl-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,7 +18,7 @@
   <script defer src="src/cloud.js?v=afterglow-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/page-art.js?v=afterglow-2"></script>
+  <script defer src="src/page-art.js?v=pearl-1"></script>
   <script defer src="src/workspace.js?v=afterglow-2"></script>
   <script defer src="src/app.js?v=afterglow-2"></script>
 </head>
@@ -75,11 +75,13 @@
     <p id="notice" role="status" class="notice"></p>
     <div class="reminder-banner" id="reminder-banner" role="status" hidden><span>It’s time for a little writing.</span><button type="button" id="dismiss-reminder" class="quiet">Dismiss reminder</button></div>
     <section class="unlock-scene" id="unlock-scene" aria-labelledby="unlock-scene-title" hidden>
+      <p class="unlock-kicker">Private journal</p>
       <div class="unlock-title-frame">
         <h1 id="unlock-scene-title" tabindex="-1">Afterglow</h1>
         <div class="unlock-orbit" aria-hidden="true"><span id="unlock-star"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span></div>
       </div>
-      <p class="muted" role="status">Opening your notebook…</p>
+      <div class="unlock-meter" aria-hidden="true"><span></span></div>
+      <p class="unlock-status muted" role="status">Opening your notebook…</p>
     </section>
     <section id="gate" class="gate" aria-labelledby="vault-title">
       <div class="welcome" data-page-art="vault">
@@ -103,7 +105,10 @@
             </div>
           </div>
           <p id="auth-status" role="status" class="notice"></p>
-          <div class="actions"><button id="vault-submit" class="primary">Open notebook</button><button id="return" type="button" class="quiet">Explore sample</button></div>
+           <div class="actions">
+             <button id="vault-submit" class="primary">Open notebook</button>
+             <button id="return" type="button" class="quiet"><span>Explore sample</span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none"><path d="M4 12 12 4M6 4h6v6"/></svg></button>
+           </div>
           <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a journal backup</label><input id="backup" type="file" accept=".json,application/json"></details>
         </form>
         <details id="forgot" hidden>

@@ -2,22 +2,22 @@
 
 const StillroomPageArt = (() => {
   const layouts = {
-    vault: ['Private notebook', 'shield', 'lock-keyhole'],
+    vault: ['Private notebook', 'shield'],
     today: ['Daily notebook'],
-    journal: ['Write', 'notebook', 'pen-line'],
-    timeline: ['Look back', 'clock', 'history'],
-    calendar: ['Plan & reflect', 'calendar', 'calendar-days'],
-    threads: ['Connections', 'link', 'network'],
-    insights: ['Writing patterns', 'chart', 'chart-no-axes-combined'],
-    people: ['Named in your journal', 'heart', 'users'],
-    chat: ['Explore your journal', 'chat', 'messages-square'],
-    settings: ['Notebook preferences', 'settings', 'sliders-horizontal'],
-    ambient: ['Capture a moment', 'microphone', 'audio-lines'],
-    reminders: ['Build a habit', 'notification', 'bell'],
-    privacy: ['Afterglow information', 'shield', 'shield-check'],
-    terms: ['Afterglow information', 'notebook', 'file-text'],
-    credits: ['Afterglow information', 'star', 'sparkles'],
-    prompt: ['Writing prompt', 'star', 'lightbulb'],
+    journal: ['Write', 'notebook'],
+    timeline: ['Look back', 'clock'],
+    calendar: ['Plan & reflect', 'calendar'],
+    threads: ['Connections', 'link'],
+    insights: ['Writing patterns', 'chart'],
+    people: ['Named in your journal', 'heart'],
+    chat: ['Explore your journal', 'chat'],
+    settings: ['Notebook preferences', 'settings'],
+    ambient: ['Capture a moment', 'microphone'],
+    reminders: ['Build a habit', 'notification'],
+    privacy: ['Afterglow information', 'shield'],
+    terms: ['Afterglow information', 'notebook'],
+    credits: ['Afterglow information', 'star'],
+    prompt: ['Writing prompt', 'star'],
   };
   const promptObjects = ['cup', 'headphone', 'bookmark', 'camera', 'sun', 'chat'];
   // One atlas URL is shared by all matches, so a request cannot reveal the chosen topic.
@@ -51,7 +51,7 @@ const StillroomPageArt = (() => {
     const art = document.createElement('img');
     art.className = 'object-art';
     art.dataset.object = name;
-    art.src = `assets/objects/${name}.webp`;
+    art.src = `assets/objects/${name}.webp?v=pearl-1`;
     art.alt = '';
     art.width = art.height = 400;
     art.decoding = 'async';
@@ -95,11 +95,7 @@ const StillroomPageArt = (() => {
     const scene = document.createElement('div');
     scene.className = 'page-art';
     scene.setAttribute('aria-hidden', 'true');
-    const [, motif, name] = layouts[key];
-    const badge = document.createElement('span');
-    badge.className = 'art-badge';
-    badge.append(icon(name));
-    scene.append(objectArt(object || motif), badge);
+    scene.append(objectArt(object || layouts[key][1]));
     return scene;
   }
 
