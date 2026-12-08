@@ -2,9 +2,9 @@
 
 A local journal for the things you want to remember. [Open the live demo](https://pihuupadhyay.github.io/stillroom/).
 
-![Stillroom’s Today workspace](docs/wave-day.png)
+![Stillroom’s Today workspace](docs/prism-night.png)
 
-[Night workspace](docs/wave-night.png) · [Timeline](docs/wave-timeline.png) · [Calendar](docs/wave-calendar.png) · [Insights](docs/wave-insights.png) · [Mobile Today](docs/wave-phone.png)
+[Day workspace](docs/prism-day.png) · [Timeline](docs/prism-timeline.png) · [Calendar](docs/prism-calendar.png) · [Mobile Today](docs/prism-phone.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -18,7 +18,8 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - Start on **Today** for a quick memory, recent entries, a seven-day calendar strip, and a writing prompt.
 - The interface adapts spacing, corner radii, control variants, and two icons from Figma’s [Simple Design System](https://www.figma.com/community/file/1380235722331273046/simple-design-system) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The Search and Lock SVG paths are adapted from [figma/sds](https://github.com/figma/sds) under [MIT](assets/FIGMA-SDS-LICENSE.txt). [Inter](https://rsms.me/inter/) is self-hosted under the [SIL Open Font License](assets/Inter-LICENSE.txt).
 - Today’s board can be rearranged by dragging a card’s grip or using its arrow buttons. The order is a browser preference; it does not contain journal data.
-- The visual direction adapts Isobel Baker’s [Free Digital Agency Website Template](https://www.figma.com/community/file/1606961616113225360/free-digital-agency-website-template-7-screens-light-dark-mode-colour-variables-for-figma) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) for a private journal, with an original animated ribbon and [Oswald](https://fonts.google.com/specimen/Oswald) display type under the [SIL Open Font License](assets/Oswald-LICENSE.txt). The illustrated headers and shortcut tiles combine [Lucide vectors from Figma Community](https://www.figma.com/community/file/1400832564720554478/lucide-icons). See [Art credits](credits.html).
+- The visual direction adapts Isobel Baker’s [Free Digital Agency Website Template](https://www.figma.com/community/file/1606961616113225360/free-digital-agency-website-template-7-screens-light-dark-mode-colour-variables-for-figma) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) with an original animated holographic background, [Oswald](https://fonts.google.com/specimen/Oswald) display type ([SIL Open Font License](assets/Oswald-LICENSE.txt)), and [Lucide vectors from Figma Community](https://www.figma.com/community/file/1400832564720554478/lucide-icons).
+- Memory covers match an entry’s broad theme and mood against four illustrations generated from fictional scenes. Matching happens on-device with a single shared artwork file; no entry text is sent to an image service. See [Art credits](credits.html).
 - Review streaks, word counts, and self-rated moods under **Insights**; find suggested or manually tagged names under **People**.
 - Use **Search** for exact words, or **Journal chat** to retrieve linked passages by name, topic, or date. Both stay on your device.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.

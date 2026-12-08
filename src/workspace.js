@@ -286,7 +286,8 @@ const StillroomWorkspace = (() => {
       const grid = make('div', '', 'work-grid dashboard-grid');
       grid.id = 'today-board';
       const recent = card('Recent memories');
-      listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
+      const newest = StillroomThreads.browse(config.entries).slice(0, 2);
+      listEntries(recent, newest, 'Your first memory starts here.');
       recent.append(row(button('Full timeline', () => api.go('timeline'))));
       const week = card('Past seven days', 'week-card');
       const dayStrip = make('div', '', 'week-strip');
@@ -320,16 +321,23 @@ const StillroomWorkspace = (() => {
       const chat = card('Journal chat', 'chat-card');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
         row(button('Open journal chat', () => api.go('chat'))));
-      // Reuse the former photo tile IDs so saved layouts keep their positions.
-      const lookBack = shortcutCard('Look back', 'Notebook shortcuts', [
+      const latest = newest[0];
+      const memory = card('Memory cover', 'memory-card');
+      memory.prepend(make('p', latest ? 'Inspired by your latest entry' : 'Illustrated journal', 'overline'));
+      memory.append(StillroomPageArt.memoryCover(latest));
+      if (latest) {
+        const caption = make('div', '', 'memory-caption');
+        caption.append(make('p', latest.title, 'memory-title'), make('p', 'Artwork matched on this device.', 'fine'));
+        memory.append(caption, row(button('Open latest entry ↗', () => api.open(latest))));
+      } else memory.append(make('p', 'Save an entry to see a cover inspired by its themes.', 'muted'));
+      // Reuse the previous tile IDs so saved layouts keep their positions.
+      const connections = shortcutCard('Find your way', 'Notebook shortcuts', [
         ['Browse timeline', 'Read entries in order.', 'timeline', 'history'],
         ['Browse calendar', 'Find a particular day.', 'calendar', 'calendar-days'],
-      ]);
-      const connections = shortcutCard('Find connections', 'More ways to explore', [
         ['Explore people', 'Revisit entries by name.', 'people', 'users'],
         ['Find threads', 'Follow recurring topics.', 'threads', 'network'],
       ]);
-      const board = arrangeBoard(grid, { quick, prompt, recent, nebula: lookBack, week, chat, photo: connections });
+      const board = arrangeBoard(grid, { quick, prompt, recent, nebula: memory, week, chat, photo: connections });
       stopBoardDrag = board.finish;
       const panel = make('section', '', 'board-panel');
       panel.append(board.bar, grid);

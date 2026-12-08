@@ -2,24 +2,36 @@
 
 const StillroomPageArt = (() => {
   const layouts = {
-    vault: ['Private notebook', 'lock-keyhole', 'book-open', 'shield-check'],
-    today: ['Daily notebook', 'notebook-pen', 'sparkles', 'bookmark'],
-    journal: ['Write', 'notebook-pen', 'pen-line', 'bookmark'],
-    timeline: ['Look back', 'history', 'route', 'bookmark'],
-    calendar: ['Plan & reflect', 'calendar-days', 'check', 'bell'],
-    threads: ['Connections', 'network', 'tags', 'file-text'],
-    insights: ['Writing patterns', 'chart-no-axes-combined', 'activity', 'sparkles'],
-    people: ['Named in your journal', 'users', 'quote', 'bookmark'],
-    search: ['Find an entry', 'search', 'tags', 'file-text'],
-    chat: ['Explore your journal', 'messages-square', 'quote', 'search'],
-    settings: ['Notebook preferences', 'sliders-horizontal', 'moon', 'shield-check'],
-    ambient: ['Capture a moment', 'audio-lines', 'mic', 'bookmark'],
-    reminders: ['Build a habit', 'bell', 'calendar-days', 'check'],
-    privacy: ['Stillroom information', 'shield-check', 'lock-keyhole', 'file-text'],
-    terms: ['Stillroom information', 'file-text', 'check', 'book-open'],
-    credits: ['Stillroom information', 'sparkles', 'pen-line', 'bookmark'],
-    prompt: ['Writing prompt', 'lightbulb', 'sparkles', 'pen-line'],
+    vault: ['Private notebook', 'home', 'lock-keyhole'],
+    today: ['Daily notebook', 'paper', 'notebook-pen'],
+    journal: ['Write', 'paper', 'pen-line'],
+    timeline: ['Look back', 'street', 'history'],
+    calendar: ['Plan & reflect', 'garden', 'calendar-days'],
+    threads: ['Connections', 'street', 'network'],
+    insights: ['Writing patterns', 'garden', 'chart-no-axes-combined'],
+    people: ['Named in your journal', 'home', 'users'],
+    search: ['Find an entry', 'paper', 'search'],
+    chat: ['Explore your journal', 'home', 'messages-square'],
+    settings: ['Notebook preferences', 'paper', 'sliders-horizontal'],
+    ambient: ['Capture a moment', 'garden', 'audio-lines'],
+    reminders: ['Build a habit', 'home', 'bell'],
+    privacy: ['Stillroom information', 'home', 'shield-check'],
+    terms: ['Stillroom information', 'paper', 'file-text'],
+    credits: ['Stillroom information', 'garden', 'sparkles'],
+    prompt: ['Writing prompt', 'garden', 'lightbulb'],
   };
+  const descriptions = {
+    home: 'Illustration of warm lamplight over a kitchen sink and two blue mugs.',
+    street: 'Illustration of a rainlit canal and glowing shop windows at dusk.',
+    garden: 'Illustration of a sunlit stepping-stone path through ferns.',
+    paper: 'Illustration of an open notebook, envelopes, and a fountain pen.',
+  };
+  const themes = [
+    ['home', /\b(kitchen|cooking|cook|baking|baked|cake|dinner|sink|coffee|tea|mugs?|cups?|breakfast|soup|recipes?)\b/g],
+    ['street', /\b(rain(?:y|ed|fall)?|canal|walk(?:s|ed|ing)?|streets?|city|bus|train|commute|pavement|bookshop|sidewalk)\b/g],
+    ['garden', /\b(gardens?|forest|trees?|flowers?|hike|hiking|park|ferns?|plants?|leaves|mountain|nature|outdoors)\b/g],
+    ['paper', /\b(wrote|write|writing|letters?|postcards?|book|journal|read|reading|notebook|papers?)\b/g],
+  ];
 
   function icon(name) {
     const image = document.createElement('img');
@@ -30,17 +42,38 @@ const StillroomPageArt = (() => {
     return image;
   }
 
+  function print(scene, mood = '') {
+    const art = document.createElement('div');
+    art.className = 'illustration-print';
+    art.dataset.scene = scene;
+    if (mood) art.dataset.tone = mood;
+    art.setAttribute('role', 'img');
+    art.setAttribute('aria-label', descriptions[scene]);
+    return art;
+  }
+
+  function memoryCover(entry) {
+    if (!entry) return print('paper');
+    // All four compositions share one asset URL. No part of a journal entry is sent to select artwork.
+    const topic = [entry.title, ...entry.tags].join(' ').toLowerCase();
+    const body = entry.body.toLowerCase();
+    let scene = 'paper', best = 0;
+    for (const [candidate, words] of themes) {
+      const score = (new Set(topic.match(words)).size * 3) + new Set(body.match(words)).size;
+      if (score > best) { scene = candidate; best = score; }
+    }
+    return print(scene, entry.mood);
+  }
+
   function illustration(key) {
     const scene = document.createElement('div');
     scene.className = 'page-art';
     scene.setAttribute('aria-hidden', 'true');
-    const [, ...icons] = layouts[key];
-    for (const [i, name] of icons.entries()) {
-      const layer = document.createElement('span');
-      layer.className = `art-glyph art-glyph-${i}`;
-      layer.append(icon(name));
-      scene.append(layer);
-    }
+    const [, motif, name] = layouts[key];
+    const badge = document.createElement('span');
+    badge.className = 'art-badge';
+    badge.append(icon(name));
+    scene.append(print(motif), badge);
     return scene;
   }
 
@@ -55,5 +88,5 @@ const StillroomPageArt = (() => {
   }
 
   for (const banner of document.querySelectorAll('[data-page-art]')) apply(banner, banner.dataset.pageArt);
-  return { icon, apply, illustration };
+  return { icon, apply, illustration, memoryCover };
 })();
