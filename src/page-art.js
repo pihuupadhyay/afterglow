@@ -9,7 +9,7 @@ const StillroomPageArt = (() => {
     calendar: ['Plan & reflect', 'calendar'],
     threads: ['Connections', 'link'],
     insights: ['Writing patterns', 'chart'],
-    people: ['Named in your journal', 'heart'],
+    people: ['Named in your journal', 'heart-front'],
     chat: ['Explore your journal', 'chat'],
     settings: ['Notebook preferences', 'settings'],
     ambient: ['Capture a moment', 'microphone'],

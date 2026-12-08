@@ -4,7 +4,7 @@ A local journal for the things you want to remember, formerly named Stillroom. [
 
 ![Afterglow’s Today workspace](docs/glow-night.png)
 
-[Day workspace](docs/shimmer-day.png) · [Sign-in](docs/shimmer-sign-in.png) · [Opening transition](docs/shimmer-opening.png) · [People](docs/shimmer-people.png) · [Mobile editor](docs/shimmer-editor.png)
+[Day workspace](docs/shimmer-day.png) · [Sign-in](docs/shimmer-sign-in.png) · [Opening transition](docs/accent-opening.png) · [People](docs/accent-people.png) · [Timeline](docs/accent-timeline.png) · [Mobile editor](docs/accent-editor.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
