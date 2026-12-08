@@ -312,6 +312,7 @@ const StillroomWorkspace = (() => {
       const promptCopy = make('div', '', 'prompt-copy');
       let promptArt = StillroomPageArt.promptArt(promptIndex);
       promptCopy.append(quote, row(button('Another prompt', () => {
+        AfterglowSound.play('click');
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
         quote.classList.remove('prompt-swap');
         quote.textContent = StillroomAssistant.frames[promptIndex];
@@ -516,7 +517,17 @@ const StillroomWorkspace = (() => {
         b.setAttribute('aria-pressed', String(StillroomTheme.get() === value));
         choices.append(b);
       }
-      appearance.append(choices); grid.append(profile, appearance); root.append(grid);
+      const sound = make('button', '', 'quiet sound-toggle');
+      sound.type = 'button';
+      sound.dataset.soundToggle = '';
+      sound.setAttribute('role', 'switch');
+      sound.setAttribute('aria-label', 'Sound effects');
+      const soundLabel = make('span', 'Sound off');
+      soundLabel.dataset.soundLabel = '';
+      sound.append(soundLabel);
+      appearance.append(choices, row(sound, make('p', 'Optional clicks and chimes.', 'fine')));
+      grid.append(profile, appearance); root.append(grid);
+      AfterglowSound.sync();
       const vault = card('Security & privacy');
       vault.append(make('p', config.private ? 'Vault protection: your journal is encrypted on this device.' : 'This is a sample. Nothing is saved when you leave it.', 'muted'));
       if (config.private) vault.append(row(button('Lock now', api.lock), button('Back up vault', api.backup), button('Recovery key', api.recovery)));

@@ -798,6 +798,7 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
 .thread-link:hover { color: var(--peach); text-decoration: underline; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 11px; padding-block: 15px 24px; color: var(--muted); font-size: .77rem; }
 .foot .text-action { font-weight: 500; font-size: .77rem; }
+.sound-toggle[aria-checked="true"] { border-color: var(--accent-outline); color: var(--peach); background: var(--accent-wash); }
 .footer-links { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 5px 10px; }
 .footer-links a, .policy a { color: var(--orchid); text-underline-offset: .17em; }
 .policy { max-width: 760px; padding-block: clamp(24px, 5vw, 54px); }

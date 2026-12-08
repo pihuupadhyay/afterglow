@@ -124,7 +124,10 @@
     if (open && !wideSidebar.matches) $('tabs').querySelector('[aria-pressed="true"]')?.focus();
     else if (!open) $('sidebar-toggle').focus();
   }
-  $('sidebar-toggle').addEventListener('click', () => setSidebar(!sidebarOpen()));
+  $('sidebar-toggle').addEventListener('click', () => {
+    setSidebar(!sidebarOpen());
+    AfterglowSound.play('click');
+  });
   $('sidebar-scrim').addEventListener('click', () => setSidebar(false));
   wideSidebar.addEventListener('change', () => { mobileSidebar = false; syncSidebar(); });
   document.addEventListener('keydown', event => {
@@ -523,6 +526,7 @@
     if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null, JSON.parse(basis).date);
     if (next === 'calendar' && $('date').value) calendarDate = $('date').value;
     setView(next);
+    AfterglowSound.play('click');
     if (fromDrawer) {
       const heading = StillroomWorkspace.owned.has(next) ? $('workspace').querySelector('h1') : $('desk-hero').querySelector('h1');
       if (heading) { heading.tabIndex = -1; heading.focus(); }
@@ -540,6 +544,7 @@
     entries = StillroomThreads.validateEntries(StillroomSample);
     await showUnlockScene('Opening the sample notebook…');
     showJournal('sample');
+    AfterglowSound.play('open');
     const heading = $('workspace').querySelector('h1');
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -603,6 +608,7 @@
     session = opened.session;
     await showUnlockScene();
     showJournal('unlocked');
+    AfterglowSound.play('open');
     document.body.dataset.transition = 'unlocked';
     $('quick-memory').focus({ preventScroll: true });
   }
@@ -956,6 +962,7 @@
       calendarDate = item.date;
       fill(item);
       saved = true;
+      AfterglowSound.play('save');
     });
     return saved;
   }
@@ -970,6 +977,7 @@
       calendarDate = item.date;
       fill(item);
       tell(mode === 'sample' ? 'Saved in this sample session only.' : 'Saved in the encrypted vault.');
+      AfterglowSound.play('save');
     });
   });
   $('delete').addEventListener('click', async () => {
@@ -1102,5 +1110,6 @@
   } catch { /* Old Google sessions are no longer used. */ }
   goToVault(false);
   StillroomTheme.bind($('theme-toggle'));
+  $('theme-toggle').addEventListener('click', () => AfterglowSound.play('click'));
   refreshProvider();
 })();
