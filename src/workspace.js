@@ -607,7 +607,7 @@ const StillroomWorkspace = (() => {
         audio: (url, mime) => {
           preview.src = url; preview.hidden = false;
           download.href = url;
-          download.download = `stillroom-memory.${mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'}`;
+          download.download = `afterglow-memory.${mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm'}`;
           download.hidden = false;
         },
         stopped: () => { recording = false; stop.disabled = true; start.disabled = !consent.checked; }

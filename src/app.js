@@ -709,7 +709,7 @@
   });
   $('download-recovery').addEventListener('click', () => {
     const code = $('recovery-output').textContent;
-    if (code) download(`stillroom-recovery-${today()}.txt`, `${code}\n`, 'text/plain');
+    if (code) download(`afterglow-recovery-${today()}.txt`, `${code}\n`, 'text/plain');
   });
   $('new').addEventListener('click', async () => {
     if (busy || !(await leave()) || busy) return;
@@ -982,7 +982,7 @@
   });
   $('export').addEventListener('click', () => {
     if (busy || mode !== 'unlocked' || !stored) return;
-    download(`stillroom-${today()}.json`, stored, 'application/json');
+    download(`afterglow-${today()}.json`, stored, 'application/json');
     tell(isDirty() ? 'Encrypted backup downloaded. Unsaved edits are not included.' : 'Encrypted backup downloaded.');
   });
 
@@ -1035,7 +1035,7 @@
       catch { tell('Could not copy to the clipboard. Use Export text & metadata to download it instead.', true); }
       return;
     }
-    download(`stillroom-text-${today()}.json`, text, 'application/json');
+    download(`afterglow-text-${today()}.json`, text, 'application/json');
     tell('Readable export downloaded. Unsaved drafts are not included.');
   }
   async function eraseNotebook() {
@@ -1052,7 +1052,7 @@
   $('erase-token').addEventListener('input', () => { $('erase-vault').disabled = $('erase-token').value !== 'ERASE'; });
   $('locked-backup').addEventListener('click', () => {
     if (mode !== 'locked' || !stored || busy) return;
-    download(`stillroom-locked-${today()}.json`, stored, 'application/json');
+    download(`afterglow-locked-${today()}.json`, stored, 'application/json');
     tell('Encrypted copy downloaded. You’ll still need its passcode or recovery key to open it.');
   });
   $('erase-vault').addEventListener('click', async () => {

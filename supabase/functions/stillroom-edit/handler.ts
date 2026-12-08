@@ -57,7 +57,7 @@ export async function handle(request: Request) {
   catch { return reply(400, { error: 'Invalid request.' }); }
   const sample = body?.sample === true;
   const token = request.headers.get('Authorization');
-  if (!sample && !token?.startsWith('Bearer ')) return reply(401, { error: 'A Stillroom cloud session is required.' });
+  if (!sample && !token?.startsWith('Bearer ')) return reply(401, { error: 'An Afterglow cloud session is required.' });
   const task = tasks.get(body?.task);
   const notes = typeof body?.notes === 'string' ? body.notes.trim() : null;
   if (!task || notes === null || notes.length > (sample ? sampleLimit : 2200) || (!notes && body.task !== 'start')) {
@@ -74,7 +74,7 @@ export async function handle(request: Request) {
       const user = await userResponse.json();
       if (typeof user?.id !== 'string' || !/^[a-f0-9]{32}@accounts\.stillroom\.invalid$/.test(user?.email ?? '') ||
           !user.identities?.some((identity: { provider?: string }) => identity.provider === 'email')) {
-        return reply(401, { error: 'A Stillroom cloud session is required.' });
+        return reply(401, { error: 'An Afterglow cloud session is required.' });
       }
       quotaPath = 'stillroom_claim_ai_request';
       quotaBody = { p_user: user.id };

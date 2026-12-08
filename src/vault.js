@@ -31,7 +31,7 @@ const StillroomVault = (() => {
       const envelope = { format, version, salt, iv, data };
       return version === 1 ? envelope : { ...envelope, password: wrapper(password), recovery: wrapper(recovery) };
     } catch {
-      throw new Error('This is not a supported Stillroom backup, or it is too large.');
+      throw new Error('This is not a supported Afterglow backup, or it is too large.');
     }
   }
 
