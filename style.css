@@ -1031,7 +1031,7 @@ body:is([data-view="threads"], [data-view="insights"], [data-view="people"]) :is
 body:is([data-view="threads"], [data-view="insights"], [data-view="people"]) :is(.work-heading, #desk-hero) .overline {
   color: var(--peach);
 }
-body[data-view="threads"] :is(#thread-title, #tag-summary h3, #thread-list time) { color: var(--peach); }
+body[data-view="threads"] :is(#tag-summary h3, #thread-list time) { color: var(--peach); }
 body[data-view="threads"] #anchor { border-color: var(--accent-outline); }
 body[data-view="threads"] #tag-summary .quiet { background: var(--accent-wash); border-color: var(--selection-line); color: var(--orchid); }
 body[data-view="threads"] #tag-summary .quiet:hover:not(:disabled) { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-ink); }
@@ -1041,7 +1041,7 @@ body[data-view="threads"] #thread-list li::before { border-color: var(--peach); 
 .insights-stack .work-metric { background: linear-gradient(150deg, var(--accent-wash), var(--panel-card) 76%); }
 .insights-stack .work-segment button[aria-pressed="true"] { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-ink); }
 .insights-stack .mood-graph polyline { stroke: var(--peach); }
-#workspace[data-view="people"] .work-card > :is(h2, .fine) { color: var(--peach); }
+#workspace[data-view="people"] .work-card > .fine { color: var(--peach); }
 #workspace[data-view="people"] .people-links { margin-top: 10px; padding-inline-start: 11px; border-inline-start: 1px solid var(--accent-outline); }
 #workspace[data-view="people"] .people-links .work-link:hover { color: var(--peach); }
 .chat-question, .chat-reply { padding: 8px 10px; border-radius: 7px; margin-bottom: 7px; overflow-wrap: anywhere; }
