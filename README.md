@@ -2,9 +2,9 @@
 
 A local journal for the things you want to remember, formerly named Stillroom. [Open the live demo](https://pihuupadhyay.github.io/stillroom/). The existing site address, vaults, backups, and saved card layouts still work.
 
-![Afterglow’s Today workspace](docs/pearl-night.png)
+![Afterglow’s Today workspace](docs/glow-night.png)
 
-[Day workspace](docs/pearl-day.png) · [Sign-in](docs/pearl-sign-in.png) · [Opening transition](docs/pearl-opening.png) · [Mobile sidebar](docs/pearl-drawer.png)
+[Day workspace](docs/glow-day.png) · [Sign-in](docs/glow-sign-in.png) · [Opening transition](docs/glow-opening.png) · [People](docs/glow-people.png) · [Mobile editor](docs/glow-editor.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 

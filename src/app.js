@@ -536,12 +536,14 @@
     if (!busy) goToVault();
   }
   $('vault-control').addEventListener('click', lockNotebook);
-  $('return').addEventListener('click', () => {
-    if (busy) return;
+  $('return').addEventListener('click', () => run(async () => {
     entries = StillroomThreads.validateEntries(StillroomSample);
+    await showUnlockScene('Opening the sample notebook…');
     showJournal('sample');
-    $('vault-control').focus();
-  });
+    const heading = $('workspace').querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }));
   $('backup').addEventListener('change', renderGate);
   for (const button of document.querySelectorAll('[data-auth]')) button.addEventListener('click', () => {
     if (busy) return;
@@ -564,7 +566,7 @@
     $('username').focus();
   });
 
-  async function showUnlockScene() {
+  async function showUnlockScene(message = 'Opening your notebook…') {
     if (lessMotion.matches || document.documentElement.dataset.motion === 'off' || document.hidden) return;
     const star = $('unlock-star');
     await new Promise(resolve => {
@@ -578,10 +580,11 @@
       const ended = event => { if (event.target === star) finish(); };
       const preferenceChanged = () => { if (lessMotion.matches) finish(); };
       const visibilityChanged = () => { if (document.hidden) finish(); };
-      const timer = setTimeout(finish, 1300);
+      const timer = setTimeout(finish, 1600);
       star.addEventListener('animationend', ended);
       lessMotion.addEventListener('change', preferenceChanged);
       document.addEventListener('visibilitychange', visibilityChanged);
+      $('unlock-status').textContent = message;
       mode = 'opening';
       tell();
       refreshContext();

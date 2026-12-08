@@ -2,14 +2,14 @@
 
 const StillroomPageArt = (() => {
   const layouts = {
-    vault: ['Private notebook', 'shield'],
+    vault: ['Private notebook'],
     today: ['Daily notebook'],
     journal: ['Write', 'notebook'],
     timeline: ['Look back', 'clock'],
     calendar: ['Plan & reflect', 'calendar'],
     threads: ['Connections', 'link'],
     insights: ['Writing patterns', 'chart'],
-    people: ['Named in your journal', 'heart'],
+    people: ['Named in your journal', 'people'],
     chat: ['Explore your journal', 'chat'],
     settings: ['Notebook preferences', 'settings'],
     ambient: ['Capture a moment', 'microphone'],

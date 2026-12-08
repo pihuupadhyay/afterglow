@@ -8,7 +8,7 @@
   <title>Afterglow — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=pearl-1">
+  <link rel="stylesheet" href="style.css?v=glow-2">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,9 +18,9 @@
   <script defer src="src/cloud.js?v=afterglow-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/page-art.js?v=pearl-1"></script>
+  <script defer src="src/page-art.js?v=glow-2"></script>
   <script defer src="src/workspace.js?v=afterglow-2"></script>
-  <script defer src="src/app.js?v=afterglow-2"></script>
+  <script defer src="src/app.js?v=glow-2"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -77,11 +77,11 @@
     <section class="unlock-scene" id="unlock-scene" aria-labelledby="unlock-scene-title" hidden>
       <p class="unlock-kicker">Private journal</p>
       <div class="unlock-title-frame">
-        <h1 id="unlock-scene-title" tabindex="-1">Afterglow</h1>
-        <div class="unlock-orbit" aria-hidden="true"><span id="unlock-star"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span></div>
+        <h1 id="unlock-scene-title" tabindex="-1" aria-label="Afterglow"><span class="unlock-word" aria-hidden="true"><span style="--letter:0">A</span><span style="--letter:1">f</span><span style="--letter:2">t</span><span style="--letter:3">e</span><span style="--letter:4">r</span><span style="--letter:5">g</span><span style="--letter:6">l</span><span style="--letter:7">o</span><span style="--letter:8">w</span></span></h1>
+        <span id="unlock-star" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span>
       </div>
       <div class="unlock-meter" aria-hidden="true"><span></span></div>
-      <p class="unlock-status muted" role="status">Opening your notebook…</p>
+      <p class="unlock-status muted" id="unlock-status" role="status">Opening your notebook…</p>
     </section>
     <section id="gate" class="gate" aria-labelledby="vault-title">
       <div class="welcome" data-page-art="vault">
@@ -152,15 +152,17 @@
       <article class="card editor" aria-labelledby="edit-title">
         <form id="entry-form" autocomplete="off">
           <div class="sectionhead page-head">
-            <p class="overline" id="entry-meta">ON THE PAGE</p><h2 id="edit-title" class="sr-only">A new entry</h2>
+            <div class="entry-header-meta">
+              <p class="overline" id="entry-meta">ON THE PAGE</p><h2 id="edit-title" class="sr-only">A new entry</h2>
+              <div class="entry-mood">
+                <label for="mood">Mood</label><select id="mood"><option value="">Not set</option><option value="great">Great</option><option value="good">Good</option><option value="meh">Meh</option><option value="bad">Bad</option><option value="awful">Awful</option></select>
+              </div>
+            </div>
             <div class="editor-actions">
               <button class="quiet ai-entry" id="ai-open" type="button" aria-controls="assistant-panel"><span aria-hidden="true">✦</span> AI edit</button>
               <button class="quiet cloud-switch" id="cloud-toggle" type="button" role="switch" aria-checked="false" aria-label="Cloud AI"><span class="switch-track" aria-hidden="true"></span> Cloud AI <span id="cloud-pill" class="fine" aria-hidden="true">Off</span></button>
               <details id="vault-tools" hidden><summary>Vault settings</summary><button class="quiet" id="export" type="button">Back up vault</button><button class="quiet" id="setup-recovery" type="button">Set up recovery key</button></details>
             </div>
-          </div>
-          <div class="entry-mood">
-            <label for="mood">Mood</label><select id="mood"><option value="">Not set</option><option value="great">Great</option><option value="good">Good</option><option value="meh">Meh</option><option value="bad">Bad</option><option value="awful">Awful</option></select>
           </div>
           <label for="title" class="sr-only">Entry title</label><input class="title-field" id="title" maxlength="100" placeholder="Give this moment a title…" required>
           <label for="body" class="sr-only">Entry text</label><textarea id="body" maxlength="12000" rows="8" placeholder="What’s still with you from today?" required></textarea>
