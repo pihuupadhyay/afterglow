@@ -36,13 +36,15 @@ Cloud editing is not cloud storage. Your notebook, passcode, and recovery key ar
 
 ## Run locally
 
+To try Afterglow without setting anything up, use the **[live demo](https://pihuupadhyay.github.io/afterglow/)**. To run a copy on your computer, run these commands in Terminal:
+
 ```sh
 git clone https://github.com/pihuupadhyay/afterglow.git
 cd afterglow
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Once the server is running, open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) in your browser. No install or build is required. If port 8080 is already in use, pick a different port and update the URL to match.
+When Terminal says `Serving HTTP on 127.0.0.1 port 8080`, leave it open and enter `http://127.0.0.1:8080/` in a browser **on the same computer**. This address works only while the server is running. If port 8080 is already in use, replace `8080` in both the command and the browser address.
 
 For Cloud AI on your local server, allow that exact local origin in the [cloud setup](docs/cloud-setup.md).
 
