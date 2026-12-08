@@ -34,12 +34,14 @@ const StillroomWorkspace = (() => {
     const reset = make('button', 'Reset layout', 'quiet');
     const help = make('p', 'Drag a grip or use the arrows to move a card.', 'fine');
     const status = make('p', '', 'sr-only');
+    const heading = make('div', '', 'board-title');
+    heading.append(make('p', 'The board', 'overline'), make('h2', 'Your workspace'));
     status.setAttribute('role', 'status');
     toggle.type = reset.type = 'button';
     toggle.setAttribute('aria-pressed', 'false');
     toggle.setAttribute('aria-controls', grid.id);
     reset.hidden = help.hidden = true;
-    bar.append(make('p', 'The board', 'overline'), toggle, reset, help, status);
+    bar.append(heading, toggle, reset, help, status);
     const controls = {};
     let drag;
     const clearShift = event => {
@@ -89,10 +91,13 @@ const StillroomWorkspace = (() => {
       if (focus) focus.focus({ preventScroll: true });
       status.textContent = `${tiles[id].querySelector('h2').textContent} moved to position ${index + 1} of ${order.length}.`;
     }
-    for (const id of defaults) {
+    for (const [index, id] of defaults.entries()) {
       const tile = tiles[id];
       const title = tile.querySelector('h2').textContent;
       tile.dataset.tile = id;
+      const number = make('span', String(index + 1).padStart(2, '0'), 'tile-number');
+      number.setAttribute('aria-hidden', 'true');
+      tile.append(number);
       const tools = make('div', '', 'tile-tools');
       const grip = make('span', '⠿', 'tile-grip');
       grip.title = `Drag ${title}`;
@@ -241,12 +246,8 @@ const StillroomWorkspace = (() => {
       const when = make('time', dateLabel(config.today), 'today-date');
       when.dateTime = config.today;
       intro.append(when, make('h1', config.name ? `Today, ${config.name}` : 'Today'),
-        make('p', 'What do you want to remember?', 'today-deck'));
-      const spread = make('div', '', 'today-spread');
-      spread.append(
-        photograph('flowers', 'Shoppers at a flower stall under a red awning', 1050, 788, '01 / At the flower stall'),
-        photograph('oranges', 'Hands arranging slices of orange on a cutting board', 640, 960, '02 / In the kitchen'));
-      cover.append(intro, spread);
+        make('p', 'A space to write, reflect, and keep what matters.', 'today-deck'));
+      cover.append(intro);
       root.append(cover);
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
@@ -266,11 +267,13 @@ const StillroomWorkspace = (() => {
       const update = () => { quickDraft = field.value; save.disabled = !quickDraft.trim(); };
       field.addEventListener('input', update);
       update();
-      writing.append(row(save, button('Write an entry', () => {
+      const write = () => {
         const text = quickDraft, chosen = quickMood;
         quickDraft = quickMood = '';
         api.open(null, config.today, text, chosen);
-      })));
+      };
+      intro.append(row(button('Start writing ↗', write, 'primary'), button('View timeline', () => api.go('timeline'))));
+      writing.append(row(save, button('Write an entry', write)));
       quick.append(writing);
 
       const grid = make('div', '', 'work-grid dashboard-grid');
@@ -312,6 +315,8 @@ const StillroomWorkspace = (() => {
         row(button('Open journal chat', () => api.go('chat'))));
       // Keep these tile IDs so existing board layouts survive the art refresh.
       const nebula = photoCard('Around the block', 'A photo note / 01',
+        photograph('flowers', 'Shoppers at a flower stall under a red awning', 1050, 788, 'At the flower stall'),
+        photograph('oranges', 'Hands arranging slices of orange on a cutting board', 640, 960, 'In the kitchen'),
         photograph('street', 'A red front door and bicycle in the West Village', 720, 481, 'Red door, West Village'),
         photograph('stand', 'A sidewalk shop full of bright flower bunches', 580, 866, 'A stall in full bloom'));
       const photo = photoCard('On the way home', 'A photo note / 02',
@@ -319,7 +324,9 @@ const StillroomWorkspace = (() => {
         photograph('laundromat', 'A row of washing machines and green floor tiles', 560, 836, 'A laundromat in Cologne'));
       const board = arrangeBoard(grid, { quick, prompt, recent, nebula, week, chat, photo });
       stopBoardDrag = board.finish;
-      root.append(board.bar, grid);
+      const panel = make('section', '', 'board-panel');
+      panel.append(board.bar, grid);
+      root.append(panel);
     }
 
     function timeline() {
