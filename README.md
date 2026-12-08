@@ -2,9 +2,9 @@
 
 A local journal for the things you want to remember. [Open the live demo](https://pihuupadhyay.github.io/stillroom/).
 
-![Stillroom’s Today workspace](docs/orbit-day.png)
+![Stillroom’s Today workspace](docs/cosmic-day.png)
 
-[Night workspace](docs/orbit-night.png) · [Rearrange mode](docs/orbit-arrange.png) · [Mobile Today](docs/orbit-phone.png) · [Sign-in](docs/orbit-sign-in.png)
+[Night workspace](docs/cosmic-night.png) · [Rearrange mode](docs/cosmic-arrange.png) · [Mobile Today](docs/cosmic-phone.png) · [Sign-in](docs/cosmic-sign-in.png)
 
 Select **Explore sample** to look around without signing in. To keep your own entries, choose **Sign up** and create a local notebook in two steps: username, then passcode. An older notebook becomes a named notebook the first time you open it with your existing passcode. The sample is never copied into the vault.
 
@@ -18,7 +18,7 @@ Run `python3 -m http.server 8000` in this folder and open <http://localhost:8000
 - Start on **Today** for a quick memory, recent entries, a seven-day calendar strip, and a writing prompt.
 - The interface adapts spacing, corner radii, control variants, and two icons from Figma’s [Simple Design System](https://www.figma.com/community/file/1380235722331273046/simple-design-system) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The Search and Lock SVG paths are adapted from [figma/sds](https://github.com/figma/sds) under [MIT](assets/FIGMA-SDS-LICENSE.txt). [Inter](https://rsms.me/inter/) is self-hosted under the [SIL Open Font License](assets/Inter-LICENSE.txt).
 - Today’s board can be rearranged by dragging a card’s grip or using its arrow buttons. The order is a browser preference; it does not contain journal data.
-- The space collage uses NASA’s Apollo photography and a ringed planet from Sjoerd Huisman’s [Kitbitz Space Figma Community kit](https://www.figma.com/community/file/1668351229412246638/kitbitz-space-free-illustration-kit). See [Art credits](credits.html).
+- The space collage uses Apollo photography, Webb’s Cosmic Cliffs (NASA, ESA, CSA, and STScI), and stickers from Sjoerd Huisman’s [Kitbitz Space Figma Community kit](https://www.figma.com/community/file/1668351229412246638/kitbitz-space-free-illustration-kit). See [Art credits](credits.html).
 - Review streaks, word counts, and self-rated moods under **Insights**; find suggested or manually tagged names under **People**.
 - Use **Search** for exact words, or **Journal chat** to retrieve linked passages by name, topic, or date. Both stay on your device.
 - Use **Today** for a quick entry or choose any day in the calendar. Days with entries have dots; you can keep more than one entry on a date. Arrow keys move between days and Page Up/Down changes month.

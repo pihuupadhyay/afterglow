@@ -26,8 +26,9 @@ const StillroomWorkspace = (() => {
     const defaults = Object.keys(tiles);
     let saved;
     try { saved = JSON.parse(localStorage.getItem(boardKey)); } catch { /* Use the default order. */ }
-    let order = Array.isArray(saved) && saved.length === defaults.length &&
-      new Set(saved).size === defaults.length && saved.every(id => Object.hasOwn(tiles, id)) ? saved : [...defaults];
+    const valid = Array.isArray(saved) && saved.length > 0 &&
+      new Set(saved).size === saved.length && saved.every(id => Object.hasOwn(tiles, id));
+    let order = valid ? [...saved, ...defaults.filter(id => !saved.includes(id))] : [...defaults];
     const bar = make('div', '', 'board-bar');
     const toggle = make('button', 'Rearrange cards', 'quiet board-toggle');
     const reset = make('button', 'Reset layout', 'quiet');
@@ -41,6 +42,11 @@ const StillroomWorkspace = (() => {
     bar.append(make('p', 'The board', 'overline'), toggle, reset, help, status);
     const controls = {};
     let drag;
+    const clearShift = event => {
+      if (event.animationName === 'card-shift') event.target.classList.remove('tile-shift');
+    };
+    grid.addEventListener('animationend', clearShift);
+    grid.addEventListener('animationcancel', clearShift);
     function finish() {
       if (!drag) return;
       drag.target?.classList.remove('tile-target');
@@ -56,13 +62,30 @@ const StillroomWorkspace = (() => {
       try { localStorage.setItem(boardKey, JSON.stringify(order)); } catch { /* Keep the order for this view. */ }
       update();
     }
+    function animateLayout(change) {
+      if (document.documentElement.dataset.motion === 'off') { change(); return; }
+      const cards = Object.values(tiles);
+      const before = cards.map(tile => tile.getBoundingClientRect());
+      cards.forEach(tile => tile.classList.remove('tile-shift'));
+      change();
+      const after = cards.map(tile => tile.getBoundingClientRect());
+      cards.forEach((tile, i) => {
+        const x = before[i].left - after[i].left, y = before[i].top - after[i].top;
+        if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+        tile.style.setProperty('--move-x', `${x}px`);
+        tile.style.setProperty('--move-y', `${y}px`);
+        tile.classList.add('tile-shift');
+      });
+    }
     function move(id, index, focus) {
       const from = order.indexOf(id);
       if (index === from || index < 0 || index >= order.length) return;
       order.splice(from, 1);
       order.splice(index, 0, id);
-      grid.insertBefore(tiles[id], tiles[order[index + 1]] || null);
-      save();
+      animateLayout(() => {
+        grid.insertBefore(tiles[id], tiles[order[index + 1]] || null);
+        save();
+      });
       if (focus) focus.focus({ preventScroll: true });
       status.textContent = `${tiles[id].querySelector('h2').textContent} moved to position ${index + 1} of ${order.length}.`;
     }
@@ -130,8 +153,10 @@ const StillroomWorkspace = (() => {
     reset.addEventListener('click', () => {
       finish();
       order = [...defaults];
-      grid.append(...order.map(id => tiles[id]));
-      save();
+      animateLayout(() => {
+        grid.append(...order.map(id => tiles[id]));
+        save();
+      });
       status.textContent = 'Default card layout restored.';
     });
     return { bar, finish };
@@ -150,6 +175,25 @@ const StillroomWorkspace = (() => {
       if (title) c.append(make('h2', title));
       return c;
     };
+    const sticker = (name, cls) => {
+      const image = make('img', '', `board-sticker ${cls}`);
+      image.src = `assets/${name}`;
+      image.alt = '';
+      return image;
+    };
+    function photoCard(title, file, description, width, height, caption, cls) {
+      const panel = card(title, `photo-card ${cls}`);
+      const frame = make('div', '', 'board-photo-frame');
+      const image = make('img');
+      image.src = `assets/${file}`;
+      image.alt = description;
+      image.width = width;
+      image.height = height;
+      image.decoding = 'async';
+      frame.append(image);
+      panel.append(frame, make('p', caption, 'photo-caption'));
+      return panel;
+    }
     const row = (...children) => {
       const node = make('div', '', 'actions work-actions');
       node.append(...children);
@@ -223,10 +267,10 @@ const StillroomWorkspace = (() => {
 
       const grid = make('div', '', 'work-grid dashboard-grid');
       grid.id = 'today-board';
-      const recent = card('Recent memories');
+      const recent = card('Recent memories', 'recent-card');
       listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
       recent.append(row(button('Full timeline', () => api.go('timeline'))));
-      const week = card('Past seven days');
+      const week = card('Past seven days', 'week-card');
       const dayStrip = make('div', '', 'week-strip');
       const marks = StillroomCalendar.indexDays(config.entries);
       for (let i = -6; i <= 0; i++) {
@@ -240,23 +284,28 @@ const StillroomWorkspace = (() => {
         if (!i) day.setAttribute('aria-current', 'date');
         dayStrip.append(day);
       }
-      week.append(dayStrip);
+      week.append(dayStrip, sticker('kitbitz-asteroid.svg', 'week-sticker'));
       const prompt = card('Writing prompt', 'work-prompt');
       const quote = make('p', StillroomAssistant.frames[promptIndex], 'prompt-quote');
+      quote.setAttribute('aria-live', 'polite');
+      quote.addEventListener('animationend', () => quote.classList.remove('prompt-swap'));
+      quote.addEventListener('animationcancel', () => quote.classList.remove('prompt-swap'));
       prompt.append(quote, row(button('Another prompt', () => {
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
+        quote.classList.remove('prompt-swap');
         quote.textContent = StillroomAssistant.frames[promptIndex];
-      })));
-      const chat = card('Journal chat');
+        void quote.offsetWidth;
+        if (document.documentElement.dataset.motion !== 'off') quote.classList.add('prompt-swap');
+      })), sticker('kitbitz-blue-planet.svg', 'prompt-sticker'));
+      const chat = card('Journal chat', 'chat-card');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
-        row(button('Open journal chat', () => api.go('chat'))));
-      const photo = card('Earthrise', 'photo-card');
-      const image = make('img');
-      image.src = 'assets/earthrise.jpg';
-      image.alt = 'Blue Earth rising over the gray lunar horizon';
-      image.width = image.height = 640;
-      photo.append(image, make('p', 'Apollo 8 / NASA / 1968', 'photo-caption'));
-      const board = arrangeBoard(grid, { quick, prompt, recent, photo, week, chat });
+        row(button('Open journal chat', () => api.go('chat'))),
+        sticker('kitbitz-teal-planet.svg', 'chat-sticker'));
+      const nebula = photoCard('Cosmic Cliffs', 'cosmic-cliffs.jpg', 'An orange cloud of dust and gas beneath a blue star field',
+        1280, 741, 'James Webb / NIRCam / 2022', 'nebula-card');
+      const photo = photoCard('Earthrise', 'earthrise.jpg', 'Blue Earth rising over the gray lunar horizon',
+        640, 640, 'Apollo 8 / NASA / 1968', 'earthrise-card');
+      const board = arrangeBoard(grid, { quick, prompt, recent, nebula, week, chat, photo });
       stopBoardDrag = board.finish;
       root.append(board.bar, grid);
     }

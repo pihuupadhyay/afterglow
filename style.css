@@ -36,6 +36,11 @@
   --sticker: #d9fa74;
   --sticker-ink: #232518;
   --photo-wash: #2c2343;
+  --tile-week: #222c50;
+  --tile-chat: #422744;
+  --tile-recent: #352a39;
+  --tile-nebula: #252951;
+  --tile-line: #8270a9;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -74,6 +79,11 @@
   --today-hover: #ede4ff;
   --poster: #4b31d2;
   --photo-wash: #f1dcff;
+  --tile-week: #dbe6ff;
+  --tile-chat: #ffe0f1;
+  --tile-recent: #ffe9df;
+  --tile-nebula: #dedcff;
+  --tile-line: #a085d5;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--night); color: var(--paper); isolation: isolate; }
@@ -438,7 +448,7 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
   overflow: hidden;
   border-radius: 20px;
   color: var(--poster-ink);
-  background: var(--poster);
+  background: radial-gradient(ellipse at 92% 5%, #a844bc, transparent 47%), var(--poster);
 }
 .scenic-art {
   position: absolute;
@@ -455,6 +465,7 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
   color: var(--sticker);
   font-size: clamp(2rem, 7vw, 5.75rem);
   line-height: 1;
+  animation: sticker-twinkle 4.6s ease-in-out infinite;
 }
 .scenic-art::after {
   content: "OUT OF THIS WORLD";
@@ -472,7 +483,7 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
 }
 .scenic-art img { position: absolute; display: block; height: auto; }
 .scenic-photo { right: 15%; top: -1%; width: min(53%, 234px); aspect-ratio: 1; object-fit: cover; border: 6px solid #fff9ed; transform: rotate(11deg); box-shadow: 7px 8px 0 #211457; }
-.scenic-planet { right: 41%; bottom: 1%; width: 34%; transform: rotate(-13deg); }
+.scenic-planet { right: 41%; bottom: 1%; width: 34%; transform: rotate(-13deg); animation: planet-drift 5.2s ease-in-out infinite; }
 .welcome {
   display: flex;
   flex-direction: column;
@@ -646,7 +657,20 @@ dialog p { margin-top: 7px; color: var(--muted); }
 }
 .work-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); align-items: start; gap: var(--space-4); }
 .dashboard-grid { grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr); align-items: stretch; }
-.dashboard-grid > .card { margin: 0; border-radius: 16px; }
+.dashboard-grid > .card { position: relative; isolation: isolate; margin: 0; border-radius: 16px; transition: border-color .2s, box-shadow .2s; }
+.dashboard-grid > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dashboard-grid > .quick-card { border-top: 3px solid var(--tile-line); }
+.dashboard-grid > .recent-card { background: var(--tile-recent); }
+.dashboard-grid > .week-card { background: var(--tile-week); }
+.dashboard-grid > .chat-card { background: var(--tile-chat); }
+.week-card, .chat-card { overflow: hidden; min-height: 184px; }
+.week-card .week-strip { position: relative; }
+.week-card .week-strip button { background: var(--tile-week); }
+.board-sticker { position: absolute; z-index: -1; display: block; object-fit: contain; pointer-events: none; transition: transform .38s var(--slow-ease); }
+.week-sticker { width: 91px; height: 86px; inset: auto 15px -26px auto; transform: rotate(21deg); opacity: .78; }
+.chat-sticker { width: clamp(92px, 23%, 180px); height: auto; inset: auto 2% 5px auto; transform: rotate(-15deg); }
+.prompt-sticker { width: clamp(74px, 28%, 145px); height: auto; inset: auto 2% -10px auto; transform: rotate(16deg); }
+.chat-card > p { max-width: 28ch; padding-inline-end: min(9vw, 45px); }
 .board-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-3); }
 .board-bar .overline { margin-inline-end: auto; color: var(--muted); }
 .board-bar .fine { width: 100%; }
@@ -659,9 +683,14 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .tile-source { opacity: .65; }
 .tile-target { outline: 3px solid var(--peach); outline-offset: -3px; }
 .tile-ghost { position: fixed; z-index: 30; pointer-events: none; transform: translate(10px, 10px) rotate(-4deg); border: 1px solid var(--sticker-ink); border-radius: 6px; background: var(--sticker); color: var(--sticker-ink); padding: 5px 9px; font-size: .8rem; font-weight: 750; }
+.tile-shift { animation: card-shift .33s var(--slow-ease); }
 .photo-card { display: flex; flex-direction: column; gap: 8px; background: var(--photo-wash); }
+.photo-card.nebula-card { background: var(--tile-nebula); }
 .photo-card > h2 { margin-bottom: 0; }
-.photo-card img { display: block; width: 100%; flex: 1; min-height: 170px; max-height: 260px; object-fit: cover; object-position: 50% 57%; border-radius: 8px; background: #08080d; }
+.board-photo-frame { flex: 1; position: relative; overflow: hidden; min-height: 210px; border-radius: 10px; background: #08080d; }
+.board-photo-frame img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .65s var(--slow-ease); }
+.earthrise-card img { object-position: 50% 73%; }
+.photo-card:last-child:nth-child(odd) .board-photo-frame { min-height: clamp(210px, 31vw, 410px); }
 .photo-caption { font: 700 .68rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
 .work-grid.halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .work-grid.thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -674,11 +703,33 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .work-empty { text-align: center; padding-block: clamp(30px, 6vw, 70px); }
 .work-empty .actions { justify-content: center; }
 .work-link { overflow-wrap: anywhere; }
-.work-prompt { background: var(--sticker); border-color: var(--sticker); color: var(--sticker-ink); }
+.work-prompt { overflow: hidden; background: var(--sticker); border-color: var(--sticker); color: var(--sticker-ink); }
 .work-prompt .quiet { color: var(--sticker-ink); border-color: #68783b; }
 .work-prompt .quiet:hover { background: #efffb9; }
 .work-prompt :focus-visible { outline-color: #3a4c16; }
 .prompt-quote { max-width: 21ch; margin-block: 20px; font: 740 clamp(1.4rem, 3.5vw, 2.65rem)/1.06 var(--sans); letter-spacing: -.04em; color: var(--sticker-ink); }
+.prompt-swap { animation: prompt-pop .42s var(--slow-ease); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-grid:not(.is-arranging) > .card:hover { box-shadow: 0 6px 19px #19102b20; }
+  html:not([data-motion="off"]) .dashboard-grid:not(.is-arranging) .photo-card:hover img { transform: scale(1.055); }
+  html:not([data-motion="off"]) .dashboard-grid:not(.is-arranging) :is(.week-card, .chat-card, .work-prompt):hover .board-sticker { transform: translateY(-7px) rotate(-8deg); }
+}
+@keyframes sticker-twinkle {
+  0%, 100% { transform: rotate(-8deg) scale(.94); }
+  50% { transform: rotate(9deg) scale(1.13); }
+}
+@keyframes planet-drift {
+  0%, 100% { transform: translateY(0) rotate(-13deg); }
+  50% { transform: translateY(-9px) rotate(-5deg); }
+}
+@keyframes card-shift {
+  from { transform: translate(var(--move-x), var(--move-y)); z-index: 2; }
+  to { transform: translate(0, 0); z-index: 2; }
+}
+@keyframes prompt-pop {
+  from { opacity: .4; transform: translateY(8px) rotate(-1deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
 .week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .week-day { min-width: 0; display: grid; place-items: center; gap: 2px; padding: 4px 0; border-radius: 6px; border-color: transparent; }
 .week-day[data-marked="yes"], .work-segment button[aria-pressed="true"] { background: var(--accent-wash); }
