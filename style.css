@@ -798,7 +798,26 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
 .thread-link:hover { color: var(--peach); text-decoration: underline; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 11px; padding-block: 15px 24px; color: var(--muted); font-size: .77rem; }
 .foot .text-action { font-weight: 500; font-size: .77rem; }
-.sound-toggle[aria-checked="true"] { border-color: var(--accent-outline); color: var(--peach); background: var(--accent-wash); }
+.asmr-toggle.quiet {
+  display: inline-grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  text-align: start;
+  background: var(--quiet-fill);
+  color: var(--paper);
+  font: 700 .8rem/1.2 var(--rail-font);
+}
+.asmr-toggle img { opacity: .76; }
+:root[data-theme="night"] .asmr-toggle img { filter: invert(1); }
+.asmr-state { min-width: 34px; padding: 4px 6px; text-align: center; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: .71rem; }
+.asmr-toggle.quiet[aria-checked="true"] { border-color: var(--accent-outline); background: var(--accent-wash); }
+.asmr-toggle[aria-checked="true"] .asmr-state { background: var(--primary-fill); color: var(--primary-ink); }
+.top #sidebar-sound, body[data-sidebar="open"] #sound-toggle { display: none; }
+body:is([data-sidebar="open"], [data-sidebar="closed"]) .top #sidebar-sound { display: grid; width: 100%; margin-top: 8px; }
 .footer-links { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 5px 10px; }
 .footer-links a, .policy a { color: var(--orchid); text-underline-offset: .17em; }
 .policy { max-width: 760px; padding-block: clamp(24px, 5vw, 54px); }

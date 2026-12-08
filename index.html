@@ -8,7 +8,7 @@
   <title>Afterglow — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=sound-1">
+  <link rel="stylesheet" href="style.css?v=asmr-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -19,9 +19,9 @@
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
   <script defer src="src/page-art.js?v=glow-4"></script>
-  <script defer src="src/sound.js?v=sound-1"></script>
-  <script defer src="src/workspace.js?v=sound-1"></script>
-  <script defer src="src/app.js?v=sound-1"></script>
+  <script defer src="src/sound.js?v=asmr-1"></script>
+  <script defer src="src/workspace.js?v=asmr-1"></script>
+  <script defer src="src/app.js?v=asmr-1"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -61,8 +61,9 @@
         <svg viewBox="0 0 22 22" class="theme-icon" fill="none" aria-hidden="true"><path class="theme-moon" d="M13 3a8 8 0 1 0 6 11 7 7 0 0 1-6-11Z"/><circle class="theme-sun" cx="11" cy="11" r="4"/><path class="theme-sun" d="M11 2v2m0 14v2M2 11h2m14 0h2M5 5l1.4 1.4m9.2 9.2L17 17m0-12-1.4 1.4m-9.2 9.2L5 17"/></svg>
         <span class="theme-name">Night</span>
       </button>
-      <button class="quiet" type="button" id="vault-control" hidden>Sign in</button>
+        <button class="quiet" type="button" id="vault-control" hidden>Sign in</button>
       </div>
+      <span data-sound-slot="sidebar-sound"></span>
     </div>
   </header>
   <main class="wrap">
@@ -218,7 +219,13 @@
       <article class="card thread-main"><h2 id="thread-title">What comes back</h2><p id="thread-note" class="muted"></p><ul id="thread-list"></ul></article>
     </section>
   </main>
-  <footer class="wrap foot"><span>Journal stored on this device</span><div class="footer-links"><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="./credits.html">Art credits</a><button type="button" id="sound-toggle" class="quiet text-action sound-toggle" role="switch" aria-label="Sound effects" aria-checked="false" data-sound-toggle><span data-sound-label>Sound off</span></button><button type="button" id="motion" class="quiet text-action">Pause motion</button></div></footer>
+  <template id="asmr-control">
+    <button class="quiet asmr-toggle" type="button" role="switch" aria-label="ASMR sound effects" aria-checked="false" data-sound-toggle>
+      <img src="assets/lucide/audio-lines.svg" width="17" height="17" alt="">
+      <span>ASMR sounds</span><span class="asmr-state" data-sound-label aria-hidden="true">Off</span>
+    </button>
+  </template>
+  <footer class="wrap foot"><span>Journal stored on this device</span><div class="footer-links"><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="./credits.html">Art credits</a><span data-sound-slot="sound-toggle"></span><button type="button" id="motion" class="quiet text-action">Pause motion</button></div></footer>
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><form method="dialog"><h2 id="confirm-title">Leave this draft?</h2><p id="confirm-copy"></p><div class="actions"><button class="quiet" value="cancel">Cancel</button><button id="confirm-yes" class="primary" value="yes">Continue</button></div></form></dialog>
   <dialog id="recovery-dialog" aria-labelledby="recovery-title">
     <h2 id="recovery-title">Set up a recovery key</h2>

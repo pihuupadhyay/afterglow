@@ -88,6 +88,7 @@ const StillroomWorkspace = (() => {
         grid.insertBefore(tiles[id], tiles[order[index + 1]] || null);
         save();
       });
+      AfterglowSound.play('slide');
       if (focus) focus.focus({ preventScroll: true });
       status.textContent = `${tiles[id].querySelector('h2').textContent} moved to position ${index + 1} of ${order.length}.`;
     }
@@ -312,7 +313,7 @@ const StillroomWorkspace = (() => {
       const promptCopy = make('div', '', 'prompt-copy');
       let promptArt = StillroomPageArt.promptArt(promptIndex);
       promptCopy.append(quote, row(button('Another prompt', () => {
-        AfterglowSound.play('click');
+        AfterglowSound.play('paper');
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
         quote.classList.remove('prompt-swap');
         quote.textContent = StillroomAssistant.frames[promptIndex];
@@ -512,20 +513,13 @@ const StillroomWorkspace = (() => {
       for (const [value, text] of [['system', 'System'], ['day', 'Day'], ['night', 'Night']]) {
         const b = button(text, () => {
           StillroomTheme.set(value);
+          AfterglowSound.play('shimmer');
           for (const item of choices.children) item.setAttribute('aria-pressed', String(item === b));
         });
         b.setAttribute('aria-pressed', String(StillroomTheme.get() === value));
         choices.append(b);
       }
-      const sound = make('button', '', 'quiet sound-toggle');
-      sound.type = 'button';
-      sound.dataset.soundToggle = '';
-      sound.setAttribute('role', 'switch');
-      sound.setAttribute('aria-label', 'Sound effects');
-      const soundLabel = make('span', 'Sound off');
-      soundLabel.dataset.soundLabel = '';
-      sound.append(soundLabel);
-      appearance.append(choices, row(sound, make('p', 'Optional clicks and chimes.', 'fine')));
+      appearance.append(choices, row(AfterglowSound.control(), make('p', 'Soft taps, rustles, and chimes.', 'fine')));
       grid.append(profile, appearance); root.append(grid);
       AfterglowSound.sync();
       const vault = card('Security & privacy');

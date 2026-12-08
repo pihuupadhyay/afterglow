@@ -126,7 +126,7 @@
   }
   $('sidebar-toggle').addEventListener('click', () => {
     setSidebar(!sidebarOpen());
-    AfterglowSound.play('click');
+    AfterglowSound.play('drawer');
   });
   $('sidebar-scrim').addEventListener('click', () => setSidebar(false));
   wideSidebar.addEventListener('change', () => { mobileSidebar = false; syncSidebar(); });
@@ -355,6 +355,7 @@
   }
 
   function moveCalendar(date, focusDay = false) {
+    if (date !== calendarDate) AfterglowSound.play('tap');
     calendarDate = date;
     renderCalendar(focusDay);
   }
@@ -787,6 +788,7 @@
   promptIndex = Number(today().slice(-2)) % StillroomAssistant.frames.length;
   displayPrompt();
   $('another-prompt').addEventListener('click', () => {
+    AfterglowSound.play('paper');
     promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
     displayPrompt();
   });
@@ -1110,6 +1112,6 @@
   } catch { /* Old Google sessions are no longer used. */ }
   goToVault(false);
   StillroomTheme.bind($('theme-toggle'));
-  $('theme-toggle').addEventListener('click', () => AfterglowSound.play('click'));
+  $('theme-toggle').addEventListener('click', () => AfterglowSound.play('shimmer'));
   refreshProvider();
 })();
