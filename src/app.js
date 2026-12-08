@@ -161,7 +161,7 @@
     $('vault-control').textContent = mode === 'unlocked' ? 'Lock vault' : 'Sign in';
     $('today-label').textContent = weekdayDate.format(new Date(`${today()}T00:00:00Z`));
     $('context').textContent = mode === 'sample' ? 'Sample notebook · Session only' : mode === 'unlocked' ? `${preferences.displayName || profileName} · Private notebook` : '';
-    const navView = ['ambient', 'reminders'].includes(view) ? 'settings' : view;
+    const navView = view === 'ambient' ? 'settings' : view;
     for (const tab of $('tabs').querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.dataset.view === navView));
     syncSidebar();
   }
@@ -523,7 +523,7 @@
     if (isDirty()) fill(entries.find(entry => entry.id === selected) ?? null, JSON.parse(basis).date);
     if (next === 'calendar' && $('date').value) calendarDate = $('date').value;
     setView(next);
-    if (fromDrawer && next !== 'search') {
+    if (fromDrawer) {
       const heading = StillroomWorkspace.owned.has(next) ? $('workspace').querySelector('h1') : $('desk-hero').querySelector('h1');
       if (heading) { heading.tabIndex = -1; heading.focus(); }
     }
@@ -773,6 +773,7 @@
 
   function displayPrompt() {
     $('writing-prompt').textContent = StillroomAssistant.frames[promptIndex];
+    $('editor-prompt-art').replaceChildren(StillroomPageArt.promptArt(promptIndex));
   }
   promptIndex = Number(today().slice(-2)) % StillroomAssistant.frames.length;
   displayPrompt();

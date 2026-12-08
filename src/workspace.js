@@ -1,7 +1,7 @@
 'use strict';
 
 const StillroomWorkspace = (() => {
-  const owned = new Set(['today', 'timeline', 'insights', 'people', 'chat', 'search', 'settings', 'ambient', 'reminders']);
+  const owned = new Set(['today', 'timeline', 'insights', 'people', 'chat', 'settings', 'ambient', 'reminders']);
   const make = (tag, text = '', cls = '') => {
     const el = document.createElement(tag);
     if (text) el.textContent = text;
@@ -310,14 +310,18 @@ const StillroomWorkspace = (() => {
       quote.addEventListener('animationend', () => quote.classList.remove('prompt-swap'));
       quote.addEventListener('animationcancel', () => quote.classList.remove('prompt-swap'));
       const promptCopy = make('div', '', 'prompt-copy');
+      let promptArt = StillroomPageArt.promptArt(promptIndex);
       promptCopy.append(quote, row(button('Another prompt', () => {
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
         quote.classList.remove('prompt-swap');
         quote.textContent = StillroomAssistant.frames[promptIndex];
+        const nextArt = StillroomPageArt.promptArt(promptIndex);
+        promptArt.replaceWith(nextArt);
+        promptArt = nextArt;
         void quote.offsetWidth;
         if (document.documentElement.dataset.motion !== 'off') quote.classList.add('prompt-swap');
       })));
-      prompt.append(promptCopy, StillroomPageArt.illustration('prompt'));
+      prompt.append(promptCopy, promptArt);
       const chat = card('Journal chat', 'chat-card');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
         row(button('Open journal chat', () => api.go('chat'))));
@@ -327,9 +331,9 @@ const StillroomWorkspace = (() => {
       memory.append(StillroomPageArt.memoryCover(latest));
       if (latest) {
         const caption = make('div', '', 'memory-caption');
-        caption.append(make('p', latest.title, 'memory-title'), make('p', '3D object matched on this device.', 'fine'));
+        caption.append(make('p', latest.title, 'memory-title'), make('p', 'Photo matched privately on this device.', 'fine'));
         memory.append(caption, row(button('Open latest entry ↗', () => api.open(latest))));
-      } else memory.append(make('p', 'Save an entry to see a 3D cover inspired by its themes.', 'muted'));
+      } else memory.append(make('p', 'Save an entry to see a photo inspired by its theme.', 'muted'));
       // Reuse the previous tile IDs so saved layouts keep their positions.
       const connections = shortcutCard('Find your way', 'Notebook shortcuts', [
         ['Browse timeline', 'Read entries in order.', 'timeline', 'history'],
@@ -455,37 +459,8 @@ const StillroomWorkspace = (() => {
       root.append(grid);
     }
 
-    function search() {
-      heading('Search', 'Find a word, title, tag, or name in saved entries. Search stays on your device.');
-      const panel = card('');
-      const field = inputWithLabel(panel, 'workspace-search', 'Search your notebook');
-      field.type = 'search'; field.maxLength = 120; field.placeholder = 'e.g. kitchen, rain, Mom';
-      const filters = make('div', '', 'search-filters');
-      const mood = inputWithLabel(filters.appendChild(make('div')), 'search-mood', 'Mood', 'select');
-      const tag = inputWithLabel(filters.appendChild(make('div')), 'search-tag', 'Tag', 'select');
-      mood.append(new Option('Any mood', ''), ...StillroomThreads.moodOptions.map(value => new Option(moodLabel(value), value)));
-      const tags = [...new Set(api.state().entries.flatMap(entry => entry.tags))].sort((a, b) => a.localeCompare(b));
-      tag.append(new Option('Any tag', ''), ...tags.map(value => new Option(value, value)));
-      const output = make('div', '', 'search-output');
-      const status = make('p', '', 'fine'); status.setAttribute('role', 'status');
-      panel.append(filters, status, output);
-      function draw() {
-        const query = field.value.trim();
-        const filtering = query || mood.value || tag.value;
-        const matches = filtering ? StillroomThreads.browse(api.state().entries, query).filter(entry =>
-          (!mood.value || entry.mood === mood.value) && (!tag.value || entry.tags.includes(tag.value))) : [];
-        output.replaceChildren();
-        status.textContent = filtering ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : '';
-        listEntries(output, matches, filtering ? 'Nothing matches. Try fewer words or clear a filter.' : 'Enter a word or choose a filter.');
-      }
-      field.addEventListener('input', draw);
-      mood.addEventListener('change', draw);
-      tag.addEventListener('change', draw);
-      draw(); root.append(panel);
-    }
-
     function chat() {
-      heading('Journal chat', 'Ask about a person, a topic, or a date. Stillroom finds matching passages locally and links back to the originals.');
+      heading('Journal chat', 'Ask about a person, a topic, or a date. Afterglow finds matching passages locally and links back to the originals.');
       const panel = card('');
       const history = make('div', '', 'chat-history');
       const status = make('p', '', 'fine'); status.setAttribute('role', 'status');
@@ -558,7 +533,7 @@ const StillroomWorkspace = (() => {
       };
       cloudSync(); ai.append(aiStatus, row(cloud));
       const writing = card('Journaling');
-      writing.append(row(button('Ambient memory', () => api.go('ambient')), button('Reminders', () => api.go('reminders')),
+      writing.append(row(button('Ambient memory', () => api.go('ambient')), button('Configure reminders', () => api.go('reminders')),
         button('Export text & metadata', () => api.exportText()), button('Copy JSON', () => api.exportText(true))));
       root.append(vault, ai, writing);
       if (config.private) {
@@ -650,7 +625,7 @@ const StillroomWorkspace = (() => {
       root.append(panel, row(button('Back to Settings', () => api.go('settings'))));
     }
 
-    const views = { today, timeline, insights, people, search, chat, settings, ambient: record, reminders };
+    const views = { today, timeline, insights, people, chat, settings, ambient: record, reminders };
     function close() {
       stopBoardDrag?.(); stopBoardDrag = undefined;
       ambient?.close(); ambient = undefined; cloudSync = undefined; root.replaceChildren();
@@ -663,7 +638,6 @@ const StillroomWorkspace = (() => {
         insights(group);
         root.append(group);
       } else views[view]?.();
-      if (view === 'search') root.querySelector('#workspace-search')?.focus();
     }
     function reset() { close(); quickDraft = quickMood = ''; messages = []; days = 7; promptIndex = 0; }
     return { show, close, reset, stopRecording: () => ambient?.stop(), hasDraft: () => Boolean(quickDraft.trim()), syncCloud: () => cloudSync?.() };

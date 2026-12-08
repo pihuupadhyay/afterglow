@@ -608,9 +608,11 @@ body[data-surface="opening"] :is(.top, .foot) { display: none; }
 .assistant .muted { margin-top: 9px; }
 .ai-provider-row { display: flex; gap: 7px; align-items: end; flex-wrap: wrap; }
 .ai-provider-row > div { flex: 1 1 145px; }
-.prompt-card { margin-top: 9px; padding: 7px 9px; background: var(--prompt-wash); border-left: 2px solid var(--orchid); }
+.prompt-card { display: grid; grid-template-columns: minmax(0, 1fr) 65px; gap: 10px; align-items: center; margin-top: 9px; padding: 7px 9px; background: var(--prompt-wash); border-left: 2px solid var(--orchid); }
 .prompt-card p { font: 1.04rem/1.45 var(--serif); }
 .prompt-card button { margin-top: 6px; }
+.prompt-card .page-art { position: relative; inset: auto; width: 100%; }
+.prompt-card .art-badge { display: none; }
 .assistant label { margin-top: 12px; }
 .assistant textarea { margin-top: 0; padding: 6px 8px; min-height: 80px; background: var(--night); border: 1px solid var(--rule); border-radius: 5px; font: .88rem/1.5 system-ui, sans-serif; }
 .ai-result { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 7px; }
@@ -721,9 +723,9 @@ dialog p { margin-top: 7px; color: var(--muted); }
   margin-block: auto;
   width: min(31%, 166px);
   height: fit-content;
-  pointer-events: none;
+  perspective: 620px;
 }
-.page-art::before, .memory-object-stage::before {
+.page-art::before {
   content: "";
   position: absolute;
   inset: 18% 4%;
@@ -731,11 +733,24 @@ dialog p { margin-top: 7px; color: var(--muted); }
   border-radius: 50%;
   background: radial-gradient(ellipse, var(--object-glow), transparent 70%);
   transform: scale(1.3);
+  pointer-events: none;
 }
 .object-art {
-  aspect-ratio: 1;
-  background: url("assets/afterglow-objects.webp") var(--object-x, 0%) var(--object-y, 0%) / 400% 400% no-repeat;
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
   filter: drop-shadow(0 11px 12px var(--panel-shadow));
+  transform-origin: 50% 72%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .page-art:hover .object-art { animation: object-spring .75s var(--slow-ease) both; }
+}
+@keyframes object-spring {
+  0%, 100% { transform: translateY(0) rotateY(0) rotateZ(0) scale(1); }
+  21% { transform: translateY(4px) rotateY(-12deg) rotateZ(-5deg) scale(1.07, .88); }
+  54% { transform: translateY(-7px) rotateY(24deg) rotateZ(7deg) scale(.96, 1.07); }
+  79% { transform: translateY(1px) rotateY(-8deg) rotateZ(-3deg) scale(1.02, .98); }
 }
 .art-badge { position: absolute; inset: auto 0 3% auto; display: grid; place-items: center; width: clamp(21px, 3.5vw, 35px); aspect-ratio: 1; border: 1px solid var(--rule); border-radius: 9px; background: var(--quiet-fill); box-shadow: 0 5px 12px var(--panel-shadow); }
 .art-badge img { width: 56%; height: 56%; }
@@ -749,9 +764,7 @@ dialog p { margin-top: 7px; color: var(--muted); }
   min-height: 300px;
   margin-bottom: var(--space-4);
   padding: clamp(24px, 5vw, 56px);
-  padding-inline-end: 35%;
 }
-.today-heading .page-art { width: min(32%, 274px); inset-inline-end: 7%; }
 .today-intro { min-width: 0; max-width: 660px; }
 .today-heading h1 { margin-block: 8px 11px; overflow-wrap: anywhere; font: 660 clamp(3.3rem, 8.8vw, 7.3rem)/.96 var(--display); letter-spacing: -.016em; text-transform: uppercase; }
 .today-heading .today-date, .welcome > .overline {
@@ -775,7 +788,7 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .work-card > h2 { margin-bottom: var(--space-3); }
 .workspace:not([data-view="today"]) .work-card { background: var(--panel); box-shadow: 0 7px 20px var(--panel-shadow); }
 .workspace:not([data-view="today"]) .work-card > h2, .work-subheading { font-family: var(--display); text-transform: uppercase; }
-.workspace:is([data-view="settings"], [data-view="search"], [data-view="chat"]) .work-heading + .work-card { border-top: 2px solid var(--lime); }
+.workspace:is([data-view="settings"], [data-view="reminders"], [data-view="chat"]) .work-heading + .work-card { border-top: 2px solid var(--lime); }
 .work-card label, .chat-history { margin-bottom: 6px; }
 .work-card input, .work-card textarea { margin-bottom: 8px; }
 .work-card .entry-mood label, .work-card .entry-mood select { margin-bottom: 0; }
@@ -822,23 +835,17 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .shortcut-link span { font-size: .81rem; color: var(--muted); }
 .shortcut-link:hover { background: var(--today-hover); border-color: var(--accent-outline); }
 .memory-card { display: flex; flex-direction: column; align-self: start; }
-.memory-object-stage {
-  display: grid;
-  place-items: center;
-  min-height: 155px;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  aspect-ratio: 1.63;
+.memory-photo-stage {
   margin-block: 3px 14px;
+}
+.memory-photo {
+  aspect-ratio: 760 / 460;
   border: 1px solid var(--rule);
   border-radius: 10px;
-  background: linear-gradient(130deg, var(--well), var(--accent-wash));
+  background: var(--night) url("assets/memory-photos.webp") var(--photo-x, 0%) var(--photo-y, 0%) / 300% 200% no-repeat;
 }
-.memory-object-stage::after { content: ""; position: absolute; z-index: -1; inset: 23% 18%; border: 1px solid var(--accent-outline); border-radius: 50%; transform: rotate(-14deg); opacity: .55; }
-.memory-object-stage .object-art { width: min(59%, 225px); }
-.memory-object-stage[data-tone="great"] .object-art { filter: saturate(1.13) drop-shadow(0 11px 12px var(--panel-shadow)); }
-.memory-object-stage:is([data-tone="bad"], [data-tone="awful"]) .object-art { filter: saturate(.8) hue-rotate(-12deg) drop-shadow(0 11px 12px var(--panel-shadow)); }
+.memory-photo-stage figcaption { margin-top: 5px; text-align: end; }
+.memory-photo-stage a { color: var(--orchid); text-underline-offset: .18em; }
 .memory-title { color: var(--paper); font-weight: 650; font-size: 1.03rem; overflow-wrap: anywhere; }
 .memory-caption .fine { margin-top: 3px; }
 .work-grid.halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -868,6 +875,11 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .work-prompt .page-art { position: relative; inset: auto; width: 100%; align-self: center; }
 .prompt-quote { max-width: 23ch; margin-block: 0 16px; font: 580 clamp(1.25rem, 2.15vw, 1.8rem)/1.2 var(--sans); letter-spacing: -.036em; }
 .prompt-swap { animation: prompt-pop .42s var(--slow-ease); }
+.work-prompt .page-art, .prompt-card .page-art { animation: prompt-object-in .42s var(--slow-ease) backwards; }
+@keyframes prompt-object-in {
+  from { opacity: 0; transform: translateY(5px) scale(.93); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dashboard-grid:not(.is-arranging) > .card:hover { box-shadow: 0 5px 15px #24171016; }
 }
@@ -896,9 +908,6 @@ dialog p { margin-top: 7px; color: var(--muted); }
 .metric-list .mood-distribution-line { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; font-size: .85rem; }
 .mood-meter { height: 7px; border-radius: 10px; overflow: hidden; background: var(--selection); }
 .mood-fill { display: block; height: 100%; border-radius: inherit; }
-.search-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.search-filters > div { flex: 0 1 145px; min-width: 0; }
-.search-filters select { font-size: .86rem; }
 .people-links .work-link { font-size: 1rem; margin-block: 7px; }
 .chat-question, .chat-reply { padding: 8px 10px; border-radius: 7px; margin-bottom: 7px; overflow-wrap: anywhere; }
 .chat-question { background: var(--accent-wash); width: fit-content; margin-left: auto; }
@@ -1010,13 +1019,10 @@ html[data-motion="off"] :is(.entry-row:hover, .primary:is(:active, :hover), .bra
   .today-heading { min-height: 242px; }
   .today-heading h1 { margin-block: 5px 9px; }
   body::before { background-position: 55% top, 50% center; opacity: calc(var(--ribbon-ink) * .79); }
-  .today-heading .page-art { width: 30%; inset-inline-end: 4%; }
   .board-panel { padding: 13px 10px; }
   .gate { margin-top: 15px; gap: 10px; }
 }
 @media (max-width: 475px) {
-  .today-heading { padding-inline-end: 28%; }
-  .today-heading .page-art { inset-block: 11px auto; width: 28%; }
   .today-heading .actions { margin-top: 16px; }
   .today-heading button { min-height: 36px; padding-inline: 12px; }
   .work-heading { min-height: 150px; padding-inline-end: 32%; }

@@ -8,7 +8,7 @@
   <title>Afterglow — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=afterglow-1">
+  <link rel="stylesheet" href="style.css?v=afterglow-2">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,9 +18,9 @@
   <script defer src="src/cloud.js?v=afterglow-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/page-art.js?v=afterglow-1"></script>
-  <script defer src="src/workspace.js?v=afterglow-1"></script>
-  <script defer src="src/app.js?v=afterglow-1"></script>
+  <script defer src="src/page-art.js?v=afterglow-2"></script>
+  <script defer src="src/workspace.js?v=afterglow-2"></script>
+  <script defer src="src/app.js?v=afterglow-2"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -49,7 +49,7 @@
       <div class="nav-group" role="group" aria-labelledby="nav-tools">
         <p class="overline" id="nav-tools">Tools</p>
         <button type="button" data-view="chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h14v10H9l-5 4zM8 9h6m-6 3h4m8-4v11l-3-2"/></svg><span>Journal chat</span></button>
-        <button type="button" data-view="search" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 14L11.1 11.1M12.6667 7.33333C12.6667 10.2789 10.2789 12.6667 7.33333 12.6667C4.38781 12.6667 2 10.2789 2 7.33333C2 4.38781 4.38781 2 7.33333 2C10.2789 2 12.6667 4.38781 12.6667 7.33333Z"/></svg><span>Search</span></button>
+        <button type="button" data-view="reminders" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
         <button type="button" data-view="settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9M9 4v4m4 2v4M7 16v4"/></svg><span>Settings</span></button>
       </div>
     </nav>
@@ -179,7 +179,7 @@
           <div class="actions" id="ai-access" hidden>
             <button id="ai-cloud-action" type="button" class="primary">Turn on Cloud AI</button>
           </div>
-          <div class="prompt-card"><p id="writing-prompt"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div>
+          <div class="prompt-card"><div><p id="writing-prompt" aria-live="polite"></p><button type="button" id="another-prompt" class="quiet">Another prompt</button></div><div id="editor-prompt-art"></div></div>
           <p id="ai-status" class="notice" role="status"></p>
           <div id="ai-controls" hidden>
             <label for="ai-task">What would help?</label><select id="ai-task"><option value="start">Give me questions to start</option><option value="draft">Turn notes into a first draft</option><option value="polish">Lightly edit a passage</option></select>
