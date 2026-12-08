@@ -175,23 +175,25 @@ const StillroomWorkspace = (() => {
       if (title) c.append(make('h2', title));
       return c;
     };
-    const sticker = (name, cls) => {
-      const image = make('img', '', `board-sticker ${cls}`);
-      image.src = `assets/${name}`;
-      image.alt = '';
-      return image;
-    };
-    function photoCard(title, file, description, width, height, caption, cls) {
-      const panel = card(title, `photo-card ${cls}`);
-      const frame = make('div', '', 'board-photo-frame');
+    function photograph(file, description, width, height, caption = '') {
+      const figure = make('figure', '', `field-photo field-${file}`);
       const image = make('img');
-      image.src = `assets/${file}`;
+      image.src = `assets/field-${file}.webp`;
       image.alt = description;
       image.width = width;
       image.height = height;
       image.decoding = 'async';
-      frame.append(image);
-      panel.append(frame, make('p', caption, 'photo-caption'));
+      image.loading = 'lazy';
+      figure.append(image);
+      if (caption) figure.append(make('figcaption', caption, 'photo-caption'));
+      return figure;
+    }
+    function photoCard(title, label, ...photos) {
+      const panel = card(title, 'photo-card');
+      panel.prepend(make('p', label, 'overline'));
+      const gallery = make('div', '', 'photo-pair');
+      gallery.append(...photos);
+      panel.append(gallery);
       return panel;
     }
     const row = (...children) => {
@@ -234,11 +236,17 @@ const StillroomWorkspace = (() => {
 
     function today() {
       const config = api.state();
-      const cover = make('header', '', 'today-heading scenic');
+      const cover = make('header', '', 'today-heading');
+      const intro = make('div', '', 'today-intro');
       const when = make('time', dateLabel(config.today), 'today-date');
       when.dateTime = config.today;
-      cover.append(document.querySelector('.welcome .scenic-art').cloneNode(true),
-        make('p', 'Stillroom / Daily log', 'overline'), make('h1', config.name ? `Today, ${config.name}` : 'Today'), when);
+      intro.append(when, make('h1', config.name ? `Today, ${config.name}` : 'Today'),
+        make('p', 'What do you want to remember?', 'today-deck'));
+      const spread = make('div', '', 'today-spread');
+      spread.append(
+        photograph('flowers', 'Shoppers at a flower stall under a red awning', 1050, 788, '01 / At the flower stall'),
+        photograph('oranges', 'Hands arranging slices of orange on a cutting board', 640, 960, '02 / In the kitchen'));
+      cover.append(intro, spread);
       root.append(cover);
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
@@ -267,7 +275,7 @@ const StillroomWorkspace = (() => {
 
       const grid = make('div', '', 'work-grid dashboard-grid');
       grid.id = 'today-board';
-      const recent = card('Recent memories', 'recent-card');
+      const recent = card('Recent memories');
       listEntries(recent, StillroomThreads.browse(config.entries).slice(0, 3), 'Your first memory starts here.');
       recent.append(row(button('Full timeline', () => api.go('timeline'))));
       const week = card('Past seven days', 'week-card');
@@ -284,27 +292,31 @@ const StillroomWorkspace = (() => {
         if (!i) day.setAttribute('aria-current', 'date');
         dayStrip.append(day);
       }
-      week.append(dayStrip, sticker('kitbitz-asteroid.svg', 'week-sticker'));
+      week.append(dayStrip);
       const prompt = card('Writing prompt', 'work-prompt');
       const quote = make('p', StillroomAssistant.frames[promptIndex], 'prompt-quote');
       quote.setAttribute('aria-live', 'polite');
       quote.addEventListener('animationend', () => quote.classList.remove('prompt-swap'));
       quote.addEventListener('animationcancel', () => quote.classList.remove('prompt-swap'));
-      prompt.append(quote, row(button('Another prompt', () => {
+      const promptCopy = make('div', '', 'prompt-copy');
+      promptCopy.append(quote, row(button('Another prompt', () => {
         promptIndex = (promptIndex + 1) % StillroomAssistant.frames.length;
         quote.classList.remove('prompt-swap');
         quote.textContent = StillroomAssistant.frames[promptIndex];
         void quote.offsetWidth;
         if (document.documentElement.dataset.motion !== 'off') quote.classList.add('prompt-swap');
-      })), sticker('kitbitz-blue-planet.svg', 'prompt-sticker'));
+      })));
+      prompt.append(promptCopy, photograph('window', 'Steam rising from a mug next to an open book', 640, 851));
       const chat = card('Journal chat', 'chat-card');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
-        row(button('Open journal chat', () => api.go('chat'))),
-        sticker('kitbitz-teal-planet.svg', 'chat-sticker'));
-      const nebula = photoCard('Cosmic Cliffs', 'cosmic-cliffs.jpg', 'An orange cloud of dust and gas beneath a blue star field',
-        1280, 741, 'James Webb / NIRCam / 2022', 'nebula-card');
-      const photo = photoCard('Earthrise', 'earthrise.jpg', 'Blue Earth rising over the gray lunar horizon',
-        640, 640, 'Apollo 8 / NASA / 1968', 'earthrise-card');
+        row(button('Open journal chat', () => api.go('chat'))));
+      // Keep these tile IDs so existing board layouts survive the art refresh.
+      const nebula = photoCard('Around the block', 'A photo note / 01',
+        photograph('street', 'A red front door and bicycle in the West Village', 720, 481, 'Red door, West Village'),
+        photograph('stand', 'A sidewalk shop full of bright flower bunches', 580, 866, 'A stall in full bloom'));
+      const photo = photoCard('On the way home', 'A photo note / 02',
+        photograph('bicycle', 'A bicycle on a narrow, sunny street outside a café', 560, 840, 'Sun on the pavement'),
+        photograph('laundromat', 'A row of washing machines and green floor tiles', 560, 836, 'A laundromat in Cologne'));
       const board = arrangeBoard(grid, { quick, prompt, recent, nebula, week, chat, photo });
       stopBoardDrag = board.finish;
       root.append(board.bar, grid);
