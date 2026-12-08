@@ -24,7 +24,9 @@ Cloud editing is not cloud storage. Your notebook, passcode, and recovery key ar
 
 ## What you can do
 
-**Capture the day.** Jot down a quick memory, start from a writing prompt, or record a short audio note. Add a mood, tags, and people to an entry. Set a reminder for your next writing session.
+**Capture the day.** Jot down a quick memory, start from a writing prompt, or record a short audio note. Add a mood, tags, and people to an entry.
+
+**Set writing reminders.** Open **Reminders** in the sidebar and choose a daily time. Afterglow reminds you while the notebook is open, with optional browser notifications.
 
 **Find what stayed with you.** Browse days in Calendar or months in Timeline. Follow recurring topics in Threads, revisit people by name, or ask Journal Chat to pull up matching passages on your device. Insights shows writing streaks, word counts, and the moods you logged.
 
@@ -35,10 +37,14 @@ Cloud editing is not cloud storage. Your notebook, passcode, and recovery key ar
 ## Run locally
 
 ```sh
-python3 -m http.server 8000
+git clone https://github.com/pihuupadhyay/afterglow.git
+cd afterglow
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [localhost:8000](http://localhost:8000). The frontend requires no install or build. Use HTTPS or localhost for Web Crypto.
+Once the server is running, open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) in your browser. No install or build is required. If port 8080 is already in use, pick a different port and update the URL to match.
+
+For Cloud AI on your local server, allow that exact local origin in the [cloud setup](docs/cloud-setup.md).
 
 - **Core tests:** `node --test tests/*.test.cjs` (Node.js 20+)
 - **Cloud adapter tests:** `deno test --allow-env tests/cloud-edge.test.ts` (mock auth, quotas, and model provider)
