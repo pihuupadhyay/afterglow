@@ -148,6 +148,10 @@
     $('unlock-scene').hidden = !opening;
     $('workspace').hidden = !active || !StillroomWorkspace.owned.has(view);
     $('desk-hero').hidden = !active || StillroomWorkspace.owned.has(view);
+    if (!$('desk-hero').hidden) {
+      $('desk-hero').querySelector('h1').textContent = { journal: 'Journal', calendar: 'Calendar', threads: 'Threads' }[view] || 'Your notebook';
+      StillroomPageArt.apply($('desk-hero'), view);
+    }
     $('journal').hidden = !active || view !== 'journal';
     $('threads').hidden = !active || view !== 'threads';
     $('calendar').hidden = !active || view !== 'calendar';

@@ -8,7 +8,7 @@
   <title>Stillroom — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=agency-1">
+  <link rel="stylesheet" href="style.css?v=wave-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
@@ -18,8 +18,9 @@
   <script defer src="src/cloud.js?v=daylight-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/workspace.js?v=agency-1"></script>
-  <script defer src="src/app.js?v=star-unlock-1"></script>
+  <script defer src="src/page-art.js?v=wave-1"></script>
+  <script defer src="src/workspace.js?v=wave-1"></script>
+  <script defer src="src/app.js?v=wave-1"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -63,7 +64,7 @@
   </header>
   <main class="wrap">
     <section class="hero" id="desk-hero" hidden>
-      <div><h1>Your notebook</h1><p id="context"></p></div>
+      <div class="banner-copy"><p class="overline" data-art-kicker></p><h1>Journal</h1><p id="context"></p></div>
       <button id="write-today" type="button" class="today-card">
         <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2.5 18.8 13l10.7 3-10.7 2.8L16 29.5 13.2 18.8 2.5 16 13.2 13Z"/><circle cx="16" cy="16" r="9.3"/></svg>
         <span><strong>Write today</strong><small id="today-label"></small></span>
@@ -79,14 +80,10 @@
       <p class="muted" role="status">Opening your notebook…</p>
     </section>
     <section id="gate" class="gate" aria-labelledby="vault-title">
-      <div class="welcome">
-        <p class="overline">Stillroom / A private journal</p>
+      <div class="welcome" data-page-art="vault">
+        <p class="overline" data-art-kicker>Private notebook</p>
         <p class="welcome-title">Make time to<br> write it down.</p>
         <p class="welcome-deck">A private journal for your days, on this device.</p>
-        <figure class="field-photo welcome-photo">
-          <img src="assets/field-reader.webp" alt="Someone reading beside a sunlit window" width="1050" height="700">
-          <figcaption class="photo-caption">By the window / Kelly Sikkema</figcaption>
-        </figure>
       </div>
       <div class="auth">
         <div class="auth-step"><p id="auth-step-label" class="overline">ON THIS DEVICE</p><button type="button" id="signup-back" class="quiet text-action" hidden>Back</button></div>
@@ -194,10 +191,11 @@
 
     <section id="calendar" class="layout calendar-layout" aria-label="Writing calendar" hidden>
       <article class="card calendar-board">
+        <p class="overline">Month view</p>
         <div class="sectionhead calendar-head"><h2 id="calendar-month" aria-live="polite"></h2><div class="calendar-nav"><button type="button" class="quiet" id="month-prev" aria-label="Previous month">‹</button><button type="button" class="quiet" id="calendar-today">Today</button><button type="button" class="quiet" id="month-next" aria-label="Next month">›</button></div></div>
         <div id="weekdays" class="month-grid weekdays" aria-hidden="true"></div>
         <div id="calendar-days" class="month-grid" role="group" aria-label="Days of the month"></div>
-        <p class="fine" id="calendar-summary"></p>
+        <div class="calendar-foot"><p class="fine" id="calendar-summary"></p><p class="fine calendar-key"><span aria-hidden="true"></span> Days with entries</p></div>
       </article>
       <aside class="card calendar-day" aria-labelledby="calendar-day-title">
         <p class="overline" id="calendar-day-label">ON THIS DAY</p><h2 id="calendar-day-title"></h2><p class="muted" id="calendar-day-note"></p><ul id="calendar-entries"></ul>

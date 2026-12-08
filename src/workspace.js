@@ -180,25 +180,16 @@ const StillroomWorkspace = (() => {
       if (title) c.append(make('h2', title));
       return c;
     };
-    function photograph(file, description, width, height, caption = '') {
-      const figure = make('figure', '', `field-photo field-${file}`);
-      const image = make('img');
-      image.src = `assets/field-${file}.webp`;
-      image.alt = description;
-      image.width = width;
-      image.height = height;
-      image.decoding = 'async';
-      image.loading = 'lazy';
-      figure.append(image);
-      if (caption) figure.append(make('figcaption', caption, 'photo-caption'));
-      return figure;
-    }
-    function photoCard(title, label, ...photos) {
-      const panel = card(title, 'photo-card');
+    function shortcutCard(title, label, links) {
+      const panel = card(title, 'shortcut-card');
       panel.prepend(make('p', label, 'overline'));
-      const gallery = make('div', '', 'photo-pair');
-      gallery.append(...photos);
-      panel.append(gallery);
+      const shortcuts = make('div', '', 'shortcut-grid');
+      for (const [text, description, view, glyph] of links) {
+        const link = button('', () => api.go(view), 'shortcut-link');
+        link.append(StillroomPageArt.icon(glyph), make('strong', text), make('span', description));
+        shortcuts.append(link);
+      }
+      panel.append(shortcuts);
       return panel;
     }
     const row = (...children) => {
@@ -208,7 +199,12 @@ const StillroomWorkspace = (() => {
     };
     function heading(title, description, target = root) {
       const head = make('header', '', 'work-heading');
-      head.append(make('h1', title), make('p', description, 'muted'));
+      const copy = make('div', '', 'banner-copy');
+      const kicker = make('p', '', 'overline');
+      kicker.dataset.artKicker = '';
+      copy.append(kicker, make('h1', title), make('p', description, 'muted'));
+      head.append(copy);
+      StillroomPageArt.apply(head, root.dataset.view);
       target.append(head);
     }
     function inputWithLabel(parent, id, title, tag = 'input') {
@@ -224,18 +220,28 @@ const StillroomWorkspace = (() => {
     }
     function listEntries(container, entries, empty = 'No entries yet.', grouped = false) {
       if (!entries.length) { container.append(make('p', empty, 'muted')); return; }
-      let currentMonth;
+      let currentMonth, items = container;
       for (const entry of entries) {
         if (grouped && entry.date.slice(0, 7) !== currentMonth) {
           currentMonth = entry.date.slice(0, 7);
-          container.append(make('h3', new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date(entry.date)), 'work-month'));
+          const group = make('section', '', 'timeline-month');
+          group.append(make('h2', monthYear.format(date(entry.date)), 'work-month'));
+          items = make('div', '', 'timeline-items');
+          group.append(items);
+          container.append(group);
         }
-        const item = make('div', '', 'work-entry');
-        const when = make('time', dateLabel(entry.date));
+        const item = make('div', '', grouped ? 'work-entry timeline-entry' : 'work-entry');
+        const when = make('time', grouped ? '' : dateLabel(entry.date));
         when.dateTime = entry.date;
-        item.append(when, openEntry(entry), make('p', excerpt(entry.body), 'muted'));
-        if (entry.mood || entry.tags.length) item.append(make('p', [entry.mood && moodLabel(entry.mood), ...entry.tags.map(tag => `#${tag}`)].filter(Boolean).join(' · '), 'fine'));
-        container.append(item);
+        if (grouped) {
+          when.append(make('strong', String(Number(entry.date.slice(-2)))), make('span', short.format(date(entry.date))));
+        }
+        const copy = grouped ? make('div', '', 'timeline-entry-copy') : item;
+        item.append(when);
+        copy.append(openEntry(entry), make('p', excerpt(entry.body), 'muted'));
+        if (entry.mood || entry.tags.length) copy.append(make('p', [entry.mood && moodLabel(entry.mood), ...entry.tags.map(tag => `#${tag}`)].filter(Boolean).join(' · '), 'fine'));
+        if (grouped) item.append(copy);
+        items.append(item);
       }
     }
 
@@ -248,6 +254,7 @@ const StillroomWorkspace = (() => {
       intro.append(when, make('h1', config.name ? `Today, ${config.name}` : 'Today'),
         make('p', 'A space to write, reflect, and keep what matters.', 'today-deck'));
       cover.append(intro);
+      StillroomPageArt.apply(cover, 'today');
       root.append(cover);
       const quick = card('', 'quick-card');
       const writing = make('div', '', 'quick-writing');
@@ -309,20 +316,20 @@ const StillroomWorkspace = (() => {
         void quote.offsetWidth;
         if (document.documentElement.dataset.motion !== 'off') quote.classList.add('prompt-swap');
       })));
-      prompt.append(promptCopy, photograph('window', 'Steam rising from a mug next to an open book', 640, 851));
+      prompt.append(promptCopy, StillroomPageArt.illustration('prompt'));
       const chat = card('Journal chat', 'chat-card');
       chat.append(make('p', 'Find entries by person, topic, or date.', 'muted'),
         row(button('Open journal chat', () => api.go('chat'))));
-      // Keep these tile IDs so existing board layouts survive the art refresh.
-      const nebula = photoCard('Around the block', 'A photo note / 01',
-        photograph('flowers', 'Shoppers at a flower stall under a red awning', 1050, 788, 'At the flower stall'),
-        photograph('oranges', 'Hands arranging slices of orange on a cutting board', 640, 960, 'In the kitchen'),
-        photograph('street', 'A red front door and bicycle in the West Village', 720, 481, 'Red door, West Village'),
-        photograph('stand', 'A sidewalk shop full of bright flower bunches', 580, 866, 'A stall in full bloom'));
-      const photo = photoCard('On the way home', 'A photo note / 02',
-        photograph('bicycle', 'A bicycle on a narrow, sunny street outside a café', 560, 840, 'Sun on the pavement'),
-        photograph('laundromat', 'A row of washing machines and green floor tiles', 560, 836, 'A laundromat in Cologne'));
-      const board = arrangeBoard(grid, { quick, prompt, recent, nebula, week, chat, photo });
+      // Reuse the former photo tile IDs so saved layouts keep their positions.
+      const lookBack = shortcutCard('Look back', 'Notebook shortcuts', [
+        ['Browse timeline', 'Read entries in order.', 'timeline', 'history'],
+        ['Browse calendar', 'Find a particular day.', 'calendar', 'calendar-days'],
+      ]);
+      const connections = shortcutCard('Find connections', 'More ways to explore', [
+        ['Explore people', 'Revisit entries by name.', 'people', 'users'],
+        ['Find threads', 'Follow recurring topics.', 'threads', 'network'],
+      ]);
+      const board = arrangeBoard(grid, { quick, prompt, recent, nebula: lookBack, week, chat, photo: connections });
       stopBoardDrag = board.finish;
       const panel = make('section', '', 'board-panel');
       panel.append(board.bar, grid);
@@ -332,7 +339,7 @@ const StillroomWorkspace = (() => {
     function timeline() {
       const { entries } = api.state();
       heading('Timeline', `${number.format(entries.length)} saved ${entries.length === 1 ? 'entry' : 'entries'}, newest first.`);
-      const memories = card('');
+      const memories = card('', 'timeline-archive');
       if (entries.length) listEntries(memories, StillroomThreads.browse(entries), '', true);
       else {
         memories.classList.add('work-empty');
