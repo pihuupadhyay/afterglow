@@ -990,7 +990,7 @@
     reminderDay = today();
     $('reminder-banner').hidden = false;
     if (mode === 'unlocked' && typeof Notification === 'function' && Notification.permission === 'granted') {
-      try { new Notification('Stillroom', { body: 'It’s time for a little writing.' }); } catch { /* The in-app reminder still appears. */ }
+      try { new Notification('Afterglow', { body: 'It’s time for a little writing.' }); } catch { /* The in-app reminder still appears. */ }
     }
   }
   $('dismiss-reminder').addEventListener('click', () => { $('reminder-banner').hidden = true; });

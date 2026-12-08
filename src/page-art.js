@@ -2,29 +2,32 @@
 
 const StillroomPageArt = (() => {
   const layouts = {
-    vault: ['Private notebook', 'home', 'lock-keyhole'],
-    today: ['Daily notebook', 'paper', 'notebook-pen'],
-    journal: ['Write', 'paper', 'pen-line'],
-    timeline: ['Look back', 'street', 'history'],
-    calendar: ['Plan & reflect', 'garden', 'calendar-days'],
-    threads: ['Connections', 'street', 'network'],
-    insights: ['Writing patterns', 'garden', 'chart-no-axes-combined'],
-    people: ['Named in your journal', 'home', 'users'],
-    search: ['Find an entry', 'paper', 'search'],
-    chat: ['Explore your journal', 'home', 'messages-square'],
-    settings: ['Notebook preferences', 'paper', 'sliders-horizontal'],
-    ambient: ['Capture a moment', 'garden', 'audio-lines'],
-    reminders: ['Build a habit', 'home', 'bell'],
-    privacy: ['Stillroom information', 'home', 'shield-check'],
-    terms: ['Stillroom information', 'paper', 'file-text'],
-    credits: ['Stillroom information', 'garden', 'sparkles'],
-    prompt: ['Writing prompt', 'garden', 'lightbulb'],
+    vault: ['Private notebook', 'shield', 'lock-keyhole'],
+    today: ['Daily notebook', 'notebook', 'notebook-pen'],
+    journal: ['Write', 'notebook', 'pen-line'],
+    timeline: ['Look back', 'clock', 'history'],
+    calendar: ['Plan & reflect', 'calendar', 'calendar-days'],
+    threads: ['Connections', 'link', 'network'],
+    insights: ['Writing patterns', 'chart', 'chart-no-axes-combined'],
+    people: ['Named in your journal', 'heart', 'users'],
+    search: ['Find an entry', 'search', 'search'],
+    chat: ['Explore your journal', 'chat', 'messages-square'],
+    settings: ['Notebook preferences', 'settings', 'sliders-horizontal'],
+    ambient: ['Capture a moment', 'microphone', 'audio-lines'],
+    reminders: ['Build a habit', 'notification', 'bell'],
+    privacy: ['Afterglow information', 'shield', 'shield-check'],
+    terms: ['Afterglow information', 'notebook', 'file-text'],
+    credits: ['Afterglow information', 'star', 'sparkles'],
+    prompt: ['Writing prompt', 'star', 'lightbulb'],
   };
-  const descriptions = {
-    home: 'Illustration of warm lamplight over a kitchen sink and two blue mugs.',
-    street: 'Illustration of a rainlit canal and glowing shop windows at dusk.',
-    garden: 'Illustration of a sunlit stepping-stone path through ferns.',
-    paper: 'Illustration of an open notebook, envelopes, and a fountain pen.',
+  // Atlas order matches the four columns of the self-hosted 3dicons sprite.
+  const objects = ['notebook', 'chart', 'calendar', 'clock', 'chat', 'settings', 'shield', 'microphone',
+    'notification', 'link', 'search', 'cup', 'umbrella', 'sun', 'heart', 'star'];
+  const memoryObjects = {
+    home: ['cup', 'A 3D teacup with a curl of steam.'],
+    street: ['umbrella', 'A 3D umbrella in shades of coral and violet.'],
+    garden: ['sun', 'A 3D sun with colorful rounded rays.'],
+    paper: ['notebook', 'A 3D notebook with a ribbon bookmark.'],
   };
   const themes = [
     ['home', /\b(kitchen|cooking|cook|baking|baked|cake|dinner|sink|coffee|tea|mugs?|cups?|breakfast|soup|recipes?)\b/g],
@@ -42,27 +45,37 @@ const StillroomPageArt = (() => {
     return image;
   }
 
-  function print(scene, mood = '') {
+  function objectArt(name, description = '') {
     const art = document.createElement('div');
-    art.className = 'illustration-print';
-    art.dataset.scene = scene;
-    if (mood) art.dataset.tone = mood;
-    art.setAttribute('role', 'img');
-    art.setAttribute('aria-label', descriptions[scene]);
+    const index = objects.indexOf(name);
+    art.className = 'object-art';
+    art.dataset.object = name;
+    art.style.setProperty('--object-x', `${(index % 4) * 100 / 3}%`);
+    art.style.setProperty('--object-y', `${Math.floor(index / 4) * 100 / 3}%`);
+    if (description) {
+      art.setAttribute('role', 'img');
+      art.setAttribute('aria-label', description);
+    }
     return art;
   }
 
   function memoryCover(entry) {
-    if (!entry) return print('paper');
-    // All four compositions share one asset URL. No part of a journal entry is sent to select artwork.
-    const topic = [entry.title, ...entry.tags].join(' ').toLowerCase();
-    const body = entry.body.toLowerCase();
     let scene = 'paper', best = 0;
-    for (const [candidate, words] of themes) {
-      const score = (new Set(topic.match(words)).size * 3) + new Set(body.match(words)).size;
-      if (score > best) { scene = candidate; best = score; }
+    if (entry) {
+      // The matching uses one common asset URL and sends no part of a journal entry.
+      const topic = [entry.title, ...entry.tags].join(' ').toLowerCase();
+      const body = entry.body.toLowerCase();
+      for (const [candidate, words] of themes) {
+        const score = (new Set(topic.match(words)).size * 3) + new Set(body.match(words)).size;
+        if (score > best) { scene = candidate; best = score; }
+      }
     }
-    return print(scene, entry.mood);
+    const stage = document.createElement('div');
+    stage.className = 'memory-object-stage';
+    stage.dataset.scene = scene;
+    if (entry?.mood) stage.dataset.tone = entry.mood;
+    stage.append(objectArt(...memoryObjects[scene]));
+    return stage;
   }
 
   function illustration(key) {
@@ -73,7 +86,7 @@ const StillroomPageArt = (() => {
     const badge = document.createElement('span');
     badge.className = 'art-badge';
     badge.append(icon(name));
-    scene.append(print(motif), badge);
+    scene.append(objectArt(motif), badge);
     return scene;
   }
 

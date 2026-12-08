@@ -327,9 +327,9 @@ const StillroomWorkspace = (() => {
       memory.append(StillroomPageArt.memoryCover(latest));
       if (latest) {
         const caption = make('div', '', 'memory-caption');
-        caption.append(make('p', latest.title, 'memory-title'), make('p', 'Artwork matched on this device.', 'fine'));
+        caption.append(make('p', latest.title, 'memory-title'), make('p', '3D object matched on this device.', 'fine'));
         memory.append(caption, row(button('Open latest entry ↗', () => api.open(latest))));
-      } else memory.append(make('p', 'Save an entry to see a cover inspired by its themes.', 'muted'));
+      } else memory.append(make('p', 'Save an entry to see a 3D cover inspired by its themes.', 'muted'));
       // Reuse the previous tile IDs so saved layouts keep their positions.
       const connections = shortcutCard('Find your way', 'Notebook shortcuts', [
         ['Browse timeline', 'Read entries in order.', 'timeline', 'history'],

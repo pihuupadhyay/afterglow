@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A local journal for what stays with you.">
   <meta name="theme-color" content="#0b0d21">
-  <title>Stillroom — A journal for what stays</title>
+  <title>Afterglow — A journal for what stays</title>
   <link rel="icon" href="data:,">
   <script src="src/theme.js?v=agency-1"></script>
-  <link rel="stylesheet" href="style.css?v=prism-1">
+  <link rel="stylesheet" href="style.css?v=afterglow-1">
   <script defer src="src/threads.js?v=quiet-1"></script>
   <script defer src="src/vault.js?v=workspace-1"></script>
   <script defer src="src/sample.js"></script>
   <script defer src="src/calendar.js"></script>
   <script defer src="src/assistant.js"></script>
   <script defer src="src/cloud-config.js?v=workers-ai-1"></script>
-  <script defer src="src/cloud.js?v=daylight-1"></script>
+  <script defer src="src/cloud.js?v=afterglow-1"></script>
   <script defer src="src/notebook.js?v=quiet-1"></script>
   <script defer src="src/ambient.js?v=workspace-1"></script>
-  <script defer src="src/page-art.js?v=prism-1"></script>
-  <script defer src="src/workspace.js?v=prism-1"></script>
-  <script defer src="src/app.js?v=wave-1"></script>
+  <script defer src="src/page-art.js?v=afterglow-1"></script>
+  <script defer src="src/workspace.js?v=afterglow-1"></script>
+  <script defer src="src/app.js?v=afterglow-1"></script>
 </head>
 <body>
   <button id="sidebar-toggle" class="quiet sidebar-toggle" type="button" aria-controls="app-sidebar" aria-expanded="false" aria-label="Show sidebar" title="Show sidebar" hidden>
@@ -30,7 +30,7 @@
   <header class="top" id="app-sidebar">
     <a class="brand" href="./index.html">
       <span class="seal" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span>
-      <span>Stillroom</span>
+      <span class="brand-name">Afterglow</span>
     </a>
     <nav id="tabs" aria-label="Journal views" hidden>
       <div class="nav-group" role="group" aria-labelledby="nav-write">
@@ -53,13 +53,15 @@
         <button type="button" data-view="settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h9m4 0h3M4 18h3m4 0h9M9 4v4m4 2v4M7 16v4"/></svg><span>Settings</span></button>
       </div>
     </nav>
-    <p id="rail-status" class="rail-status fine" hidden></p>
-    <div class="top-actions">
+    <div class="rail-tools">
+      <p id="rail-status" class="rail-status fine" hidden></p>
+      <div class="top-actions">
       <button class="quiet theme-toggle" type="button" id="theme-toggle" role="switch" aria-label="Day and Night theme" aria-checked="true">
         <svg viewBox="0 0 22 22" class="theme-icon" fill="none" aria-hidden="true"><path class="theme-moon" d="M13 3a8 8 0 1 0 6 11 7 7 0 0 1-6-11Z"/><circle class="theme-sun" cx="11" cy="11" r="4"/><path class="theme-sun" d="M11 2v2m0 14v2M2 11h2m14 0h2M5 5l1.4 1.4m9.2 9.2L17 17m0-12-1.4 1.4m-9.2 9.2L5 17"/></svg>
         <span class="theme-name">Night</span>
       </button>
       <button class="quiet" type="button" id="vault-control" hidden>Sign in</button>
+      </div>
     </div>
   </header>
   <main class="wrap">
@@ -74,7 +76,7 @@
     <div class="reminder-banner" id="reminder-banner" role="status" hidden><span>It’s time for a little writing.</span><button type="button" id="dismiss-reminder" class="quiet">Dismiss reminder</button></div>
     <section class="unlock-scene" id="unlock-scene" aria-labelledby="unlock-scene-title" hidden>
       <div class="unlock-title-frame">
-        <h1 id="unlock-scene-title" tabindex="-1">Stillroom</h1>
+        <h1 id="unlock-scene-title" tabindex="-1">Afterglow</h1>
         <div class="unlock-orbit" aria-hidden="true"><span id="unlock-star"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 18.7 13 28.5 16l-9.8 3-2.7 9.5-2.7-9.5-9.8-3 9.8-3Z"/></svg></span></div>
       </div>
       <p class="muted" role="status">Opening your notebook…</p>
@@ -102,7 +104,7 @@
           </div>
           <p id="auth-status" role="status" class="notice"></p>
           <div class="actions"><button id="vault-submit" class="primary">Open notebook</button><button id="return" type="button" class="quiet">Explore sample</button></div>
-          <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a Stillroom backup</label><input id="backup" type="file" accept=".json,application/json"></details>
+          <details id="restore" hidden><summary>Restore an encrypted backup</summary><label for="backup">Choose a journal backup</label><input id="backup" type="file" accept=".json,application/json"></details>
         </form>
         <details id="forgot" hidden>
           <summary>Forgot password?</summary>

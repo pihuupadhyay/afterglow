@@ -80,7 +80,7 @@ const StillroomCloud = (() => {
     if (response.status === 429) {
       const { code } = await response.json().catch(() => ({}));
       if (code === 'SAMPLE_LIMIT') throw new Error('The sample’s shared daily limit is reached. Sign in to use your private notebook’s separate limit.');
-      throw new Error(code === 'STILLROOM_LIMIT' ? 'Stillroom’s daily editing limit was reached.'
+      throw new Error(code === 'STILLROOM_LIMIT' ? 'Afterglow’s daily editing limit was reached.'
         : 'Cloudflare is busy or its free daily allowance was reached. Try again later.');
     }
     if (response.status === 504) throw new Error('Cloud editing took too long. Try again with a shorter excerpt.');
